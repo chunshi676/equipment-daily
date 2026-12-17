@@ -832,24 +832,8 @@ const KINDS={
     add(0,0,vcyl(0,0,3,62,98,'steel')+vcyl(0,0,5,90,100,'dark'));
     add(-40,26,box(-52,20,0,14,12,56,'white')+face([[-38,26,30],[-38,30,30],[-38,30,46],[-38,26,46]],'#26364f'));
     E.sort((a,b)=>a[0]-b[0]);return E.map(e=>e[1]).join('')+pipe3([[-6,-24,104],[-6,-40,104],[-6,-40,130]],'#3aa6ba',3)}],
-  ltable:['긴 테이블',48,70,()=>{const x0=-80,x1=80,y0=-20,y1=20,zt=30,TOP=['','#c79a62','#a57a46','#8a6236'],parts=[];
-    /* 다리 + 아래 가로대 */
-    let t='';for(const[x,y]of[[x0+4,y0+4],[x1-4,y0+4],[x1-4,y1-4],[x0+4,y1-4]].sort((a,b)=>depth(...a)-depth(...b)))t+=pipe3([[x,y,0],[x,y,zt-3]],'#3f3a35',2.8);
-    for(const y of[y0+4,y1-4])t+=pipe3([[x0+4,y,7],[x1-4,y,7]],'#3f3a35',2);
-    t+=box(x0,y0,zt-3,x1-x0,y1-y0,3,TOP);parts.push([-1e9,t]);
-    /* 라벨 프린터 */
-    const PR=['','#e8edf2','#c3ccd6','#9aa6b3'],px=x0+10,py=y0+8,pw=26,pd=22,ph=13;let p=box(px,py,zt,pw,pd,ph,PR)+box(px+3,py+3,zt+ph,pw-6,pd-9,2.5,['','#3a4049','#262b32','#1b1f25']);
-    if(Math.abs(CO)>.15){const fy=CO>=0?py+pd:py;p+=face([[px+5,fy,zt+4],[px+pw-5,fy,zt+4],[px+pw-5,fy,zt+6],[px+5,fy,zt+6]],'#1f2937');
-      p+=face([[px+7,fy,zt+5],[px+pw-7,fy,zt+5],[px+pw-7,fy+(CO>=0?9:-9),zt+.6],[px+7,fy+(CO>=0?9:-9),zt+.6]],'#ffffff');
-      const[lx,ly]=P(px+pw-5,fy,zt+10);p+=`<circle cx="${f(lx)}" cy="${f(ly)}" r="1.5" fill="#22c55e"/>`}
-    p+=vcyl(px+pw/2,py+pd-6,4.5,zt+ph+2.5,zt+ph+4,'white');parts.push([depth(px+pw/2,py+pd/2),p]);
-    /* 라벨 수납함 3개 (서랍 3단) */
-    const BX=['','#ffd08a','#f2ae4f','#d98f2e'];
-    for(const k of[0,1,2]){const bx=x0+62+k*30,by=y0+6,bw=24,bd=22,bh=15;let o=box(bx,by,zt,bw,bd,bh,BX);
-      if(Math.abs(CO)>.15){const fy=CO>=0?by+bd:by;let d='';for(const z of[zt+5,zt+10])d+='M'+P(bx,fy,z).map(f).join(' ')+'L'+P(bx+bw,fy,z).map(f).join(' ');
-        for(const z of[zt+2.5,zt+7.5,zt+12.5]){const[a2,b2]=P(bx+bw/2,fy,z);d+=`M${f(a2-3)} ${f(b2)}h6`}o+=`<path d="${d}" fill="none" stroke="#8a5a14" stroke-width="1.1"/>`}
-      parts.push([depth(bx+bw/2,by+bd/2),o])}
-    return parts.sort((a,b)=>a[0]-b[0]).map(q=>q[1]).join('')}],
+  ltable0:['긴 테이블 (빈)',36,70,(it)=>longTable(it?.L||160,0,false)],
+  ltable:['긴 테이블',48,70,(it)=>longTable(it?.L||160,it?.nb??3,it?.pr!==false)],
   airshower:['에어샤워',80,26,()=>box(-18,-16,0,36,32,74,'white')+(CO>.1?face([[-14,16,2],[-0.6,16,2],[-0.6,16,64],[-14,16,64]],'rgba(186,230,253,.7)')+face([[0.6,16,2],[14,16,2],[14,16,64],[0.6,16,64]],'rgba(186,230,253,.6)'):'')+box(-20,-18,74,40,36,4,'navy')],
   cabinet:['캐비넷',100,38,()=>{let inner='';for(const z of[30,62]){inner+=box(-31,-18,z,62,34,2.5,'steel');const bs=[[-20,-6],[-6,-8],[8,-6],[20,-8]].sort((a,b)=>depth(...a)-depth(...b));for(const[x,y]of bs)inner+=vcyl(x,y,4.5,z+2.5,z+20,x%2?'white':'teal')}inner+=box(-31,-18,0,62,34,4,'steel');for(const[x,y]of[[-14,-6],[10,-6]].sort((a,b)=>depth(...a)-depth(...b)))inner+=vcyl(x,y,6,4,26,'steel');return cabinet(inner,-34,34,-20,24,96)}],
   refine:['정제 세트',118,40,(it)=>it?.cab?cabinet(refineBody(),-38,38,-28,28,114):refineBody()],
@@ -1109,6 +1093,25 @@ function pallets(W2,D2,one,rt){const pw=one?(rt?Math.min(40,Math.max(20,W2*2-6))
     if(Math.abs(SI)>.15)for(const t of[.18,.62])o+=`<polygon points="${pts([[fxx,y+pd*t,1.6],[fxx,y+pd*(t+.2),1.6],[fxx,y+pd*(t+.2),5],[fxx,y+pd*t,5]])}" fill="#1f5232"/>`;
     let d='';for(const t of[.25,.5,.75])d+=rt?'M'+P(x+pw*t,y+2,7.5).map(f).join(' ')+'L'+P(x+pw*t,y+pd-2,7.5).map(f).join(' '):'M'+P(x+2,y+pd*t,7.5).map(f).join(' ')+'L'+P(x+pw-2,y+pd*t,7.5).map(f).join(' ');
     return o+`<path d="${d}" fill="none" stroke="#2f7a47" stroke-width="1.4"/>`}).join('')}
+/* 긴 테이블: 길이 L, 수납함 nb개, 라벨 프린터 pr */
+function longTable(L,nb,pr){const x0=-L/2,x1=L/2,y0=-20,y1=20,zt=30,TOP=['','#c79a62','#a57a46','#8a6236'],parts=[];
+    /* 다리 + 아래 가로대 */
+    let t='';for(const[x,y]of[[x0+4,y0+4],[x1-4,y0+4],[x1-4,y1-4],[x0+4,y1-4]].sort((a,b)=>depth(...a)-depth(...b)))t+=pipe3([[x,y,0],[x,y,zt-3]],'#3f3a35',2.8);
+    for(const y of[y0+4,y1-4])t+=pipe3([[x0+4,y,7],[x1-4,y,7]],'#3f3a35',2);
+    t+=box(x0,y0,zt-3,x1-x0,y1-y0,3,TOP);parts.push([-1e9,t]);
+    /* 라벨 프린터 */
+    if(pr){    const PR=['','#e8edf2','#c3ccd6','#9aa6b3'],px=x0+10,py=y0+8,pw=26,pd=22,ph=13;let p=box(px,py,zt,pw,pd,ph,PR)+box(px+3,py+3,zt+ph,pw-6,pd-9,2.5,['','#3a4049','#262b32','#1b1f25']);
+    if(Math.abs(CO)>.15){const fy=CO>=0?py+pd:py;p+=face([[px+5,fy,zt+4],[px+pw-5,fy,zt+4],[px+pw-5,fy,zt+6],[px+5,fy,zt+6]],'#1f2937');
+      p+=face([[px+7,fy,zt+5],[px+pw-7,fy,zt+5],[px+pw-7,fy+(CO>=0?9:-9),zt+.6],[px+7,fy+(CO>=0?9:-9),zt+.6]],'#ffffff');
+      const[lx,ly]=P(px+pw-5,fy,zt+10);p+=`<circle cx="${f(lx)}" cy="${f(ly)}" r="1.5" fill="#22c55e"/>`}
+    p+=vcyl(px+pw/2,py+pd-6,4.5,zt+ph+2.5,zt+ph+4,'white');parts.push([depth(px+pw/2,py+pd/2),p])}
+    /* 라벨 수납함 3개 (서랍 3단) */
+    const BX=['','#ffd08a','#f2ae4f','#d98f2e'];
+    for(let k=0;k<nb;k++){const bx=x0+(pr?62:10)+k*30,by=y0+6,bw=24,bd=22,bh=15;let o=box(bx,by,zt,bw,bd,bh,BX);
+      if(Math.abs(CO)>.15){const fy=CO>=0?by+bd:by;let d='';for(const z of[zt+5,zt+10])d+='M'+P(bx,fy,z).map(f).join(' ')+'L'+P(bx+bw,fy,z).map(f).join(' ');
+        for(const z of[zt+2.5,zt+7.5,zt+12.5]){const[a2,b2]=P(bx+bw/2,fy,z);d+=`M${f(a2-3)} ${f(b2)}h6`}o+=`<path d="${d}" fill="none" stroke="#8a5a14" stroke-width="1.1"/>`}
+      parts.push([depth(bx+bw/2,by+bd/2),o])}
+    return parts.sort((a,b)=>a[0]-b[0]).map(q=>q[1]).join('')}
 /* PC 구역: 책상(오른쪽 열에 컴퓨터 2대, 본체는 앉은 사람 기준 화면 오른쪽) + 책상 위 라벨 수납함 3개 */
 function pcDesk(W2,D2,bare){const m=5,x0=-W2+17,x1=W2-17,y0=-D2+m,y1=D2-m,L=y1-y0,zt=28,TOP=['','#c79a62','#a57a46','#8a6236'],parts=[];
   let t='';const legs=[[x0+3,y0+3],[x1-3,y0+3],[x1-3,y1-3],[x0+3,y1-3]].sort((a,b)=>depth(...a)-depth(...b));
@@ -1408,6 +1411,7 @@ function panel(){
     <label class="f">바닥 색<select id="pColor">${[['pink','연분홍'],['gray','회색'],['blue','연파랑'],['yellow','노랑'],['pallet','초록 팔레트'],['pallet1','초록 팔레트 1개'],['pc','PC 테이블'],['desk','테이블만 (수납함)'],['cyl','실린더+배관'],['cylk','실린더만'],['cylh','눕힌 실린더'],['rxn','반응기+상부 배관'],['wash','세척실'],['plain','바닥 표시만'],['cr','컨트롤룸'],['drums','팔레트 위 드럼'],['none','점선만']].map(([v,t])=>`<option value="${v}"${(it.color||'gray')===v?' selected':''}>${t}</option>`).join('')}</select></label>`:`
     ${it.kind==='zone'?`<div class="row"><button data-p="rot90" data-d="90" title="키보드 R">⟳ 90° 돌리기</button></div>`:''}
     ${it.kind!=='zone'?`<div class="row"><label class="f">방향<select id="pRot">${[0,45,90,135,180,225,270,315].map(v=>`<option value="${v}"${(it.rot||0)==v?' selected':''}>${v?v+'° 돌림':'기본'}</option>`).join('')}</select></label></div><div class="row"><button data-p="rot90" data-d="-90" title="Shift+R">⟲ 90°</button><button data-p="rot90" data-d="90" title="키보드 R">⟳ 90°</button><button data-p="rot90" data-d="-45" title="Shift+E">⟲ 45°</button><button data-p="rot90" data-d="45" title="키보드 E">⟳ 45°</button></div>`:''}
+    ${/^ltable/.test(it.kind)?`<div class="row"><label class="f">테이블 길이<select id="pLen">${[[90,'아주 짧게'],[120,'짧게'],[160,'보통'],[220,'길게'],[300,'아주 길게']].map(([v,t])=>`<option value="${v}"${(it.L||160)==v?' selected':''}>${t}</option>`).join('')}</select></label>${it.kind==='ltable'?`<label class="f">수납함<select id="pNb">${[0,1,2,3,4].map(v=>`<option value="${v}"${(it.nb??3)==v?' selected':''}>${v}개</option>`).join('')}</select></label>`:''}</div>`:''}
     <label class="f">크기<select id="pSize">${[[.75,'작게'],[1,'보통'],[1.3,'크게']].map(([v,t])=>`<option value="${v}"${(it.s||1)==v?' selected':''}>${t}</option>`).join('')}</select></label>
     ${it.kind==='zone'?'':`<label class="f">연결 설비<select id="pEq"><option value="">없음 (장식 그림)</option>${Object.values(S.equip).sort((a,b)=>a.code.localeCompare(b.code)).filter(e=>!used.has(e.id)).map(e=>`<option value="${esc(e.id)}"${e.id===it.equipId?' selected':''}>${esc(e.code)} · ${esc(e.name)}</option>`).join('')}</select><span class="hint">연결하면 그날 기록에 따라 불이 켜지고 꺼집니다.</span></label>`}
     ${eq?'':`<label class="f">그림 이름<input id="pLabel" value="${esc(it.label)}" maxlength="24" placeholder="예: 파우더박스"></label>`}`}
@@ -1504,7 +1508,7 @@ $('#mp').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)
 $('#mp').addEventListener('change',async e=>{const sel=M.sel,t=e.target;if(!sel)return;
   try{
   if(sel.t==='area'){const a={...S.areas[sel.id]};if(t.id==='pName'){const v=t.value.trim();if(!v){toast('이름을 비워 둘 수 없습니다.');t.value=a.name;return}a.name=v}else if(t.id==='pFloor')a.floor=t.value;else if(t.id==='pSpan')a.span=+t.value;else if(t.id==='pRows')a.rows=+t.value;else return;t.blur();await store.saveDoc('mapAreas',a)}
-  else if(sel.t==='it'){const it={...S.items[sel.id]};if(t.id==='pKind2'){if(!it.equipId&&it.label===KINDS[it.kind][0])it.label=KINDS[t.value][0];it.kind=t.value}else if(t.id==='pZwith'){M.zoneWith=t.checked;return}else if(t.id==='pCab')it.cab=t.checked;else if(t.id==='pSize')it.s=+t.value;else if(t.id==='pRot')it.rot=+t.value;else if(t.id==='pWf')it.wf=clamp((+t.value||20)/100,.03,1);else if(t.id==='pDf')it.df=clamp((+t.value||20)/100,.03,1);else if(t.id==='pColor')it.color=t.value;else if(t.id==='pEq'){it.equipId=t.value||null;if(!it.equipId&&!it.label)it.label=KINDS[it.kind][0]}else if(t.id==='pLabel')it.label=t.value.trim();else return;t.blur();await store.saveDoc('mapItems',it)}
+  else if(sel.t==='it'){const it={...S.items[sel.id]};if(t.id==='pKind2'){if(!it.equipId&&it.label===KINDS[it.kind][0])it.label=KINDS[t.value][0];it.kind=t.value}else if(t.id==='pZwith'){M.zoneWith=t.checked;return}else if(t.id==='pCab')it.cab=t.checked;else if(t.id==='pSize')it.s=+t.value;else if(t.id==='pLen')it.L=+t.value;else if(t.id==='pNb')it.nb=+t.value;else if(t.id==='pRot')it.rot=+t.value;else if(t.id==='pWf')it.wf=clamp((+t.value||20)/100,.03,1);else if(t.id==='pDf')it.df=clamp((+t.value||20)/100,.03,1);else if(t.id==='pColor')it.color=t.value;else if(t.id==='pEq'){it.equipId=t.value||null;if(!it.equipId&&!it.label)it.label=KINDS[it.kind][0]}else if(t.id==='pLabel')it.label=t.value.trim();else return;t.blur();await store.saveDoc('mapItems',it)}
   }catch(err){fail(err)}
   renderMap()});
 
