@@ -1083,13 +1083,13 @@ function washRoom(W2,D2){const WM=['','var(--wallT)','var(--wallL)','var(--wallR
   return h}
 const ZC={pink:['rgba(232,120,130,.20)','#d98a92'],gray:['rgba(120,135,140,.16)','#9aa6ab'],blue:['rgba(70,150,200,.18)','#79a9c6'],yellow:['rgba(240,190,40,.20)','#d6ad3a'],none:['none','#9aa6ab']};
 const PAL=['','#58b873','#3f9a5b','#2f7a47'];
-function pallets(W2,D2,one){const pw=one?Math.min(48,Math.max(24,W2*2-6)):40,pd=one?Math.min(40,Math.max(20,D2*2-6)):34,g=5,nx=one?1:Math.max(1,Math.floor((W2*2+g)/(pw+g))),ny=one?1:Math.max(1,Math.floor((D2*2+g)/(pd+g)));
+function pallets(W2,D2,one,rt){const pw=one?(rt?Math.min(40,Math.max(20,W2*2-6)):Math.min(48,Math.max(24,W2*2-6))):(rt?34:40),pd=one?(rt?Math.min(48,Math.max(24,D2*2-6)):Math.min(40,Math.max(20,D2*2-6))):(rt?40:34),g=5,nx=one?1:Math.max(1,Math.floor((W2*2+g)/(pw+g))),ny=one?1:Math.max(1,Math.floor((D2*2+g)/(pd+g)));
   const ox=-(nx*(pw+g)-g)/2,oy=-(ny*(pd+g)-g)/2,list=[];for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)list.push([ox+i*(pw+g),oy+j*(pd+g)]);
   list.sort((a,b)=>depth(a[0]+pw/2,a[1]+pd/2)-depth(b[0]+pw/2,b[1]+pd/2));
   return list.map(([x,y])=>{let o=box(x,y,.5,pw,pd,7,PAL);const fyy=CO>=0?y+pd:y,fxx=SI>=0?x+pw:x;
     if(Math.abs(CO)>.15)for(const t of[.18,.62])o+=`<polygon points="${pts([[x+pw*t,fyy,1.6],[x+pw*(t+.2),fyy,1.6],[x+pw*(t+.2),fyy,5],[x+pw*t,fyy,5]])}" fill="#1f5232"/>`;
     if(Math.abs(SI)>.15)for(const t of[.18,.62])o+=`<polygon points="${pts([[fxx,y+pd*t,1.6],[fxx,y+pd*(t+.2),1.6],[fxx,y+pd*(t+.2),5],[fxx,y+pd*t,5]])}" fill="#1f5232"/>`;
-    let d='';for(const t of[.25,.5,.75])d+='M'+P(x+2,y+pd*t,7.5).map(f).join(' ')+'L'+P(x+pw-2,y+pd*t,7.5).map(f).join(' ');
+    let d='';for(const t of[.25,.5,.75])d+=rt?'M'+P(x+pw*t,y+2,7.5).map(f).join(' ')+'L'+P(x+pw*t,y+pd-2,7.5).map(f).join(' '):'M'+P(x+2,y+pd*t,7.5).map(f).join(' ')+'L'+P(x+pw-2,y+pd*t,7.5).map(f).join(' ');
     return o+`<path d="${d}" fill="none" stroke="#2f7a47" stroke-width="1.4"/>`}).join('')}
 /* PC 구역: 책상(오른쪽 열에 컴퓨터 2대, 본체는 앉은 사람 기준 화면 오른쪽) + 책상 위 라벨 수납함 3개 */
 function pcDesk(W2,D2){const m=5,x0=-W2+17,x1=W2-17,y0=-D2+m,y1=D2-m,L=y1-y0,zt=28,TOP=['','#c79a62','#a57a46','#8a6236'],parts=[];
@@ -1124,7 +1124,7 @@ function drawZone(it,l,r){const W2=(it.wf||.2)*r.pw/2,D2=(it.df||.2)*r.pd/2,c=ZC
   const poly=[[-W2,-D2],[W2,-D2],[W2,D2],[-W2,D2]].map(([x,y])=>{const q=P(x,y,.5);return f(q[0])+','+f(q[1])}).join(' ');
   const fs=Math.max(11,Math.min(22,W2*2/Math.max(4,[...(it.label||'')].length)*1.1));
   const pal=it.color==='pallet'||it.color==='pallet1'||ZFX[it.color],pc=it.color==='pc';
-  return`<g data-it="${esc(it.id)}" transform="translate(${f(px)} ${f(py)})"><polygon points="${poly}" fill="${pal||pc?'rgba(0,0,0,.001)':c[0]}" stroke="${si?'var(--brand)':pal||pc?'none':c[1]}" stroke-width="${si?3:1.5}" stroke-dasharray="${it.color==='none'||si?'7 5':'0'}"/>${pal?`<g pointer-events="none"${ZFX[it.color]?' class="k"':''}>${ZFX[it.color]?ZFX[it.color](W2,D2,it):pallets(W2,D2,it.color==='pallet1')}</g>`:''}${pc?`<g pointer-events="none">${pcDesk(W2,D2)}</g>`:''}
+  return`<g data-it="${esc(it.id)}" transform="translate(${f(px)} ${f(py)})"><polygon points="${poly}" fill="${pal||pc?'rgba(0,0,0,.001)':c[0]}" stroke="${si?'var(--brand)':pal||pc?'none':c[1]}" stroke-width="${si?3:1.5}" stroke-dasharray="${it.color==='none'||si?'7 5':'0'}"/>${pal?`<g pointer-events="none"${ZFX[it.color]?' class="k"':''}>${ZFX[it.color]?ZFX[it.color](W2,D2,it):pallets(W2,D2,it.color==='pallet1',!!it.prot)}</g>`:''}${pc?`<g pointer-events="none">${pcDesk(W2,D2)}</g>`:''}
     ${pc?(()=>{const[lx,ly]=P(0,D2,0);return`<text x="${f(lx)}" y="${f(ly+16)}" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--mute)" pointer-events="none">${esc(it.label||'')}</text>`})():''}${pc?'':`    <g transform="matrix(${[KX*CO,KY*SI,-KX*SI,KY*CO].map(v=>(v*(CO>=0?1:-1)).toFixed(4)).join(',')},0,${pal?-9:0})"><text x="0" y="${f(fs*.35)}" text-anchor="middle" font-size="${f(fs)}" font-weight="800" fill="${it.color==='pink'?'#b3263a':pal?'#ffffff':'var(--paint)'}"${pal?' stroke="#1f5232" stroke-width="3" paint-order="stroke"':''} pointer-events="none">${esc(it.label||'')}</text></g>`}</g>`}
 function pipeSvg(p,d,flow){const sp=M.sel?.t==='pipe'&&M.sel.id===p.id;return`<g data-pipe="${esc(p.id)}"><path d="${d}" stroke="transparent" stroke-width="16" fill="none"/><path d="${d}" stroke="${sp?'var(--brand)':'#1f2b38'}" stroke-width="${sp?10:8}" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" stroke="#9fb0bb" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>${flow?`<path class="flow" d="${d}"/>`:''}</g>`}
 function contents(ids){
@@ -1631,7 +1631,7 @@ async function undo(){const g=UNDO.pop();if(!g){toast('되돌릴 작업이 없�
   try{for(const x of[...g].reverse()){if(x.c==='equipment'){if(x.prev)await store.saveEquip(x.prev);else{await store.delEquip(x.id);const n={...S.equip};delete n[x.id];S.equip=n}}else if(x.prev)await store.saveDoc(x.c,x.prev);else await store.delDoc(x.c,x.id)}
     if(M.sel&&((M.sel.t==='it'&&!S.items[M.sel.id])||(M.sel.t==='area'&&!S.areas[M.sel.id])))M.sel=null;toast('되돌렸습니다.');render()}catch(e){fail(e)}finally{undoing=false;updUndo()}}
 async function rot90(){const sel=M.sel;if(!M.edit||sel?.t!=='it'||!S.items[sel.id])return;const it=S.items[sel.id];lastT=0;
-  const n=it.kind==='zone'?(()=>{const r=M.lay[it.area],pw=r?.pw||950,pd=r?.pd||494,W=(it.wf||.2)*pw,D=(it.df||.2)*pd;return{...it,wf:+Math.min(1,D/pw).toFixed(4),df:+Math.min(1,W/pd).toFixed(4)}})():{...it,rot:((it.rot||0)+90)%360};
+  const n=it.kind==='zone'?(()=>{const r=M.lay[it.area],pw=r?.pw||950,pd=r?.pd||494,W=(it.wf||.2)*pw,D=(it.df||.2)*pd;return{...it,wf:+Math.min(1,D/pw).toFixed(4),df:+Math.min(1,W/pd).toFixed(4),...(/^pallet/.test(it.color||'')?{prot:!it.prot}:{})}})():{...it,rot:((it.rot||0)+90)%360};
   try{await store.saveDoc('mapItems',n);renderMap()}catch(e){fail(e)}}
 async function dupSel(){const sel=M.sel;if(!M.edit||sel?.t!=='it'||!S.items[sel.id]){toast('복사할 그림을 먼저 눌러 고르세요.');return}
   const it=S.items[sel.id],n={...JSON.parse(JSON.stringify(it)),id:mid(),x:+Math.min(.98,it.x+.05).toFixed(4),y:+Math.min(.98,it.y+.03).toFixed(4),isSample:false};
