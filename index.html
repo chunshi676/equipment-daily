@@ -832,6 +832,7 @@ const KINDS={
     add(0,0,vcyl(0,0,3,62,98,'steel')+vcyl(0,0,5,90,100,'dark'));
     add(-40,26,box(-52,20,0,14,12,56,'white')+face([[-38,26,30],[-38,30,30],[-38,30,46],[-38,26,46]],'#26364f'));
     E.sort((a,b)=>a[0]-b[0]);return E.map(e=>e[1]).join('')+pipe3([[-6,-24,104],[-6,-40,104],[-6,-40,130]],'#3aa6ba',3)}],
+  lrack:['렉 (선반)',104,70,(it)=>longRack(it?.L||160)],
   ltable0:['긴 테이블 (빈)',36,70,(it)=>longTable(it?.L||160,0,false)],
   ltable:['긴 테이블',48,70,(it)=>longTable(it?.L||160,it?.nb??3,it?.pr!==false)],
   airshower:['에어샤워',80,26,()=>box(-18,-16,0,36,32,74,'white')+(CO>.1?face([[-14,16,2],[-0.6,16,2],[-0.6,16,64],[-14,16,64]],'rgba(186,230,253,.7)')+face([[0.6,16,2],[14,16,2],[14,16,64],[0.6,16,64]],'rgba(186,230,253,.6)'):'')+box(-20,-18,74,40,36,4,'navy')],
@@ -1093,6 +1094,14 @@ function pallets(W2,D2,one,rt){const pw=one?(rt?Math.min(40,Math.max(20,W2*2-6))
     if(Math.abs(SI)>.15)for(const t of[.18,.62])o+=`<polygon points="${pts([[fxx,y+pd*t,1.6],[fxx,y+pd*(t+.2),1.6],[fxx,y+pd*(t+.2),5],[fxx,y+pd*t,5]])}" fill="#1f5232"/>`;
     let d='';for(const t of[.25,.5,.75])d+=rt?'M'+P(x+pw*t,y+2,7.5).map(f).join(' ')+'L'+P(x+pw*t,y+pd-2,7.5).map(f).join(' '):'M'+P(x+2,y+pd*t,7.5).map(f).join(' ')+'L'+P(x+pw-2,y+pd*t,7.5).map(f).join(' ');
     return o+`<path d="${d}" fill="none" stroke="#2f7a47" stroke-width="1.4"/>`}).join('')}
+/* 렉(선반): 길이 L, 깊이 40, 3단 선반 + 맨 위 */
+function longRack(L){const x0=-L/2,x1=L/2,y0=-20,y1=20,H=100,lv=[8,38,68,98],UP=['','#2563eb','#1d4ed8','#1e40af'],BM=['','#f59e0b','#d97706','#b45309'],DK=['','#d5dbe1','#b8c1ca','#9aa5b1'];
+  const nx=Math.max(1,Math.round(L/80)),xs=[...Array(nx+1)].map((_,i)=>x0+i*L/nx),posts=[];for(const x of xs)for(const y of[y0,y1-4])posts.push([Math.min(x,x1-4),y]);
+  const parts=[];for(const[x,y]of posts)parts.push([depth(x+2,y+2),box(x,y,0,4,4,H,UP)]);
+  for(const z of lv){let o=box(x0,y0+4,z,L,y1-y0-8,1.6,DK);for(const y of[y0,y1-4])o+=box(x0,y,z-3,L,4,4,BM);parts.push([depth(0,0)-1e-3+z*1e-6,o])}
+  /* 앞뒤 기둥을 선반보다 앞/뒤로 정렬 */
+  const back=parts.filter(p=>p[0]<depth(0,0)-1e-3&&p[1]&&!/#f59e0b/.test(p[1])),mid=parts.filter(p=>/#f59e0b/.test(p[1])),front=parts.filter(p=>!back.includes(p)&&!mid.includes(p));
+  return back.sort((a,b)=>a[0]-b[0]).map(p=>p[1]).join('')+mid.map(p=>p[1]).join('')+front.sort((a,b)=>a[0]-b[0]).map(p=>p[1]).join('')}
 /* 긴 테이블: 길이 L, 수납함 nb개, 라벨 프린터 pr */
 function longTable(L,nb,pr){const x0=-L/2,x1=L/2,y0=-20,y1=20,zt=30,TOP=['','#c79a62','#a57a46','#8a6236'],parts=[];
     /* 다리 + 아래 가로대 */
@@ -1430,7 +1439,7 @@ function panel(){
     <label class="f">바닥 색<select id="pColor">${[['pink','연분홍'],['gray','회색'],['blue','연파랑'],['yellow','노랑'],['pallet','초록 팔레트'],['pallet1','초록 팔레트 1개'],['pc','PC 테이블'],['desk','테이블만 (수납함)'],['cyl','실린더+배관'],['cylk','실린더만'],['cylh','눕힌 실린더'],['rxn','반응기+상부 배관'],['wash','세척실'],['plain','바닥 표시만'],['cr','컨트롤룸'],['drums','팔레트 위 드럼'],['none','점선만']].map(([v,t])=>`<option value="${v}"${(it.color||'gray')===v?' selected':''}>${t}</option>`).join('')}</select></label>`:`
     ${it.kind==='zone'?`<div class="row"><button data-p="rot90" data-d="90" title="키보드 R">⟳ 90° 돌리기</button></div>`:''}
     ${it.kind!=='zone'?`<div class="row"><label class="f">방향<select id="pRot">${[0,45,90,135,180,225,270,315].map(v=>`<option value="${v}"${(it.rot||0)==v?' selected':''}>${v?v+'° 돌림':'기본'}</option>`).join('')}</select></label></div><div class="row"><button data-p="rot90" data-d="-90" title="Shift+R">⟲ 90°</button><button data-p="rot90" data-d="90" title="키보드 R">⟳ 90°</button><button data-p="rot90" data-d="-45" title="Shift+E">⟲ 45°</button><button data-p="rot90" data-d="45" title="키보드 E">⟳ 45°</button></div>`:''}
-    ${/^ltable/.test(it.kind)?`<div class="row"><label class="f">테이블 길이<select id="pLen">${[[90,'아주 짧게'],[120,'짧게'],[160,'보통'],[220,'길게'],[300,'아주 길게']].map(([v,t])=>`<option value="${v}"${(it.L||160)==v?' selected':''}>${t}</option>`).join('')}</select></label>${it.kind==='ltable'?`<label class="f">수납함<select id="pNb">${[0,1,2,3,4].map(v=>`<option value="${v}"${(it.nb??3)==v?' selected':''}>${v}개</option>`).join('')}</select></label>`:''}</div>`:''}
+    ${/^(ltable|lrack)/.test(it.kind)?`<div class="row"><label class="f">${it.kind==='lrack'?'렉 길이':'테이블 길이'}<select id="pLen">${[[90,'아주 짧게'],[120,'짧게'],[160,'보통'],[220,'길게'],[300,'아주 길게']].map(([v,t])=>`<option value="${v}"${(it.L||160)==v?' selected':''}>${t}</option>`).join('')}</select></label>${it.kind==='ltable'?`<label class="f">수납함<select id="pNb">${[0,1,2,3,4].map(v=>`<option value="${v}"${(it.nb??3)==v?' selected':''}>${v}개</option>`).join('')}</select></label>`:''}</div>`:''}
     <label class="f">크기<select id="pSize">${[[.75,'작게'],[1,'보통'],[1.3,'크게']].map(([v,t])=>`<option value="${v}"${(it.s||1)==v?' selected':''}>${t}</option>`).join('')}</select></label>
     ${it.kind==='zone'?'':`<label class="f">연결 설비<select id="pEq"><option value="">없음 (장식 그림)</option>${Object.values(S.equip).sort((a,b)=>a.code.localeCompare(b.code)).filter(e=>!used.has(e.id)).map(e=>`<option value="${esc(e.id)}"${e.id===it.equipId?' selected':''}>${esc(e.code)} · ${esc(e.name)}</option>`).join('')}</select><span class="hint">연결하면 그날 기록에 따라 불이 켜지고 꺼집니다.</span></label>`}
     ${eq?'':`<label class="f">그림 이름<input id="pLabel" value="${esc(it.label)}" maxlength="24" placeholder="예: 파우더박스"></label>`}`}
