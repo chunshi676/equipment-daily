@@ -111,7 +111,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
 .tabs a{display:flex;align-items:center;min-height:48px;padding:0 20px;font-weight:800;color:var(--mute);text-decoration:none;border:2px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;margin-bottom:-2px}
 .tabs a[aria-current=page]{color:var(--ink);border-color:var(--ink);background:var(--bg)}
 </style>
-<nav class="tabs" aria-label="보기 전환"><a href="#list" id="tList">설비 목록</a><a href="#map" id="tMap">공장 맵</a></nav>
+<nav class="tabs" aria-label="보기 전환"><a href="#map" id="tMap">공장 맵</a><a href="#list" id="tList">설비 목록</a></nav>
 
 <style>
 .mtool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
@@ -423,7 +423,7 @@ const fmtDur=m=>m==null||m===''?'—':(Math.floor(m/60)?Math.floor(m/60)+'시간
 const uid=()=>'eq-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const recId=(e,d)=>e+'_'+d;
 
-const S={date:today(),equip:{},recs:{},areas:{},items:{},pipes:{},notes:{},q:'',zone:'',status:'',loaded:false,cur:null,editing:false,mode:'',view:'list'};
+const S={date:today(),equip:{},recs:{},areas:{},items:{},pipes:{},notes:{},q:'',zone:'',status:'',loaded:false,cur:null,editing:false,mode:'',view:'map'};
 const MK={mapAreas:'areas',mapItems:'items',mapPipes:'pipes',notes:'notes'};
 
 /* ---------- 저장소: 공유 DB(우선) 또는 이 브라우저(localStorage) ---------- */
@@ -1491,7 +1491,7 @@ $('#mp').addEventListener('change',async e=>{const sel=M.sel,t=e.target;if(!sel)
   renderMap()});
 
 /* 보기 전환 */
-function route(){S.view=location.hash==='#map'?'map':'list';$('#mapView').hidden=S.view!=='map';$('#listView').hidden=S.view!=='list';
+function route(){S.view=location.hash==='#list'?'list':'map';$('#mapView').hidden=S.view!=='map';$('#listView').hidden=S.view!=='list';
   $('#tMap').setAttribute('aria-current',S.view==='map'?'page':'false');$('#tList').setAttribute('aria-current',S.view==='list'?'page':'false');
   if(S.view==='map'){const first=!M.zoom;renderMap();if(first)center()}}
 addEventListener('hashchange',route);
