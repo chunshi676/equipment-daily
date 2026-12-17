@@ -1113,6 +1113,9 @@ function longTable(L,nb,pr){const x0=-L/2,x1=L/2,y0=-20,y1=20,zt=30,TOP=['','#c7
       parts.push([depth(bx+bw/2,by+bd/2),o])}
     return parts.sort((a,b)=>a[0]-b[0]).map(q=>q[1]).join('')}
 /* PC 구역: 책상(오른쪽 열에 컴퓨터 2대, 본체는 앉은 사람 기준 화면 오른쪽) + 책상 위 라벨 수납함 3개 */
+/* 테이블 구역: drot(0/90/180/270)만큼 돌려 그림 (구역 중심 기준) */
+function deskRot(W2,D2,it){const d=((it.drot||0)%360+360)%360,sw=d%180===90,co=CO,si=SI,r=(TH+d)*Math.PI/180;CO=Math.cos(r);SI=Math.sin(r);
+  try{return pcDesk(sw?D2:W2,sw?W2:D2,it.color==='desk')}finally{CO=co;SI=si}}
 function pcDesk(W2,D2,bare){const m=5,x0=-W2+17,x1=W2-17,y0=-D2+m,y1=D2-m,L=y1-y0,zt=28,TOP=['','#c79a62','#a57a46','#8a6236'],parts=[];
   let t='';const legs=[[x0+3,y0+3],[x1-3,y0+3],[x1-3,y1-3],[x0+3,y1-3]].sort((a,b)=>depth(...a)-depth(...b));
   for(const[x,y]of legs)t+=pipe3([[x,y,0],[x,y,zt-3]],'#3f3a35',2.6);
@@ -1145,7 +1148,7 @@ function drawZone(it,l,r){const W2=(it.wf||.2)*r.pw/2,D2=(it.df||.2)*r.pd/2,c=ZC
   const poly=[[-W2,-D2],[W2,-D2],[W2,D2],[-W2,D2]].map(([x,y])=>{const q=P(x,y,.5);return f(q[0])+','+f(q[1])}).join(' ');
   const fs=Math.max(11,Math.min(22,W2*2/Math.max(4,[...(it.label||'')].length)*1.1));
   const pal=it.color==='pallet'||it.color==='pallet1'||ZFX[it.color],pc=it.color==='pc'||it.color==='desk';
-  return`<g data-it="${esc(it.id)}" transform="translate(${f(px)} ${f(py)})"><polygon points="${poly}" fill="${pal||pc?'rgba(0,0,0,.001)':c[0]}" stroke="${si?'var(--brand)':pal||pc?'none':c[1]}" stroke-width="${si?3:1.5}" stroke-dasharray="${it.color==='none'||si?'7 5':'0'}"/>${pal?`<g pointer-events="none"${ZFX[it.color]?' class="k"':''}>${ZFX[it.color]?ZFX[it.color](W2,D2,it):pallets(W2,D2,it.color==='pallet1',!!it.prot)}</g>`:''}${pc?`<g pointer-events="none">${pcDesk(W2,D2,it.color==='desk')}</g>`:''}
+  return`<g data-it="${esc(it.id)}" transform="translate(${f(px)} ${f(py)})"><polygon points="${poly}" fill="${pal||pc?'rgba(0,0,0,.001)':c[0]}" stroke="${si?'var(--brand)':pal||pc?'none':c[1]}" stroke-width="${si?3:1.5}" stroke-dasharray="${it.color==='none'||si?'7 5':'0'}"/>${pal?`<g pointer-events="none"${ZFX[it.color]?' class="k"':''}>${ZFX[it.color]?ZFX[it.color](W2,D2,it):pallets(W2,D2,it.color==='pallet1',!!it.prot)}</g>`:''}${pc?`<g pointer-events="none">${deskRot(W2,D2,it)}</g>`:''}
     ${pc?(()=>{const[lx,ly]=P(0,D2,0);return`<text x="${f(lx)}" y="${f(ly+16)}" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--mute)" pointer-events="none">${esc(it.label||'')}</text>`})():''}${pc?'':`    <g transform="matrix(${[KX*CO,KY*SI,-KX*SI,KY*CO].map(v=>(v*(CO>=0?1:-1)).toFixed(4)).join(',')},0,${pal?-9:0})"><text x="0" y="${f(fs*.35)}" text-anchor="middle" font-size="${f(fs)}" font-weight="800" fill="${it.color==='pink'?'#b3263a':pal?'#ffffff':'var(--paint)'}"${pal?' stroke="#1f5232" stroke-width="3" paint-order="stroke"':''} pointer-events="none">${esc(it.label||'')}</text></g>`}</g>`}
 function pipeSvg(p,d,flow){const sp=M.sel?.t==='pipe'&&M.sel.id===p.id;return`<g data-pipe="${esc(p.id)}"><path d="${d}" stroke="transparent" stroke-width="16" fill="none"/><path d="${d}" stroke="${sp?'var(--brand)':'#1f2b38'}" stroke-width="${sp?10:8}" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" stroke="#9fb0bb" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>${flow?`<path class="flow" d="${d}"/>`:''}</g>`}
 function contents(ids){
@@ -1673,7 +1676,7 @@ async function undo(){const g=UNDO.pop();if(!g){toast('되돌릴 작업이 없�
     if(M.sel&&((M.sel.t==='it'&&!S.items[M.sel.id])||(M.sel.t==='area'&&!S.areas[M.sel.id])))M.sel=null;toast('되돌렸습니다.');render()}catch(e){fail(e)}finally{undoing=false;updUndo()}}
 async function rot90(step=90){const sel=M.sel;if(M.edit&&sel?.t==='stair'&&S.areas[sel.id]){const a=S.areas[sel.id],st=a.stair||{};let x=st.x,y=st.y;if(x==null){const r=M.lay[a.id],pw=r?.pw||950,pd=r?.pd||494;x=+((pw-24-36)/pw).toFixed(4);y=+((14+13)/pd).toFixed(4)}
     try{await store.saveDoc('mapAreas',{...a,stair:{...st,x,y,rot:(((st.rot||0)+step)%360+360)%360}})}catch(e){fail(e)}renderMap();return}if(!M.edit||sel?.t!=='it'||!S.items[sel.id])return;const it=S.items[sel.id];lastT=0;
-  const n=it.kind==='zone'?(()=>{const r=M.lay[it.area],pw=r?.pw||950,pd=r?.pd||494,W=(it.wf||.2)*pw,D=(it.df||.2)*pd;return{...it,wf:+Math.min(1,D/pw).toFixed(4),df:+Math.min(1,W/pd).toFixed(4),...(/^pallet/.test(it.color||'')?{prot:!it.prot}:{})}})():{...it,rot:(((it.rot||0)+step)%360+360)%360};
+  const n=it.kind==='zone'?(()=>{const r=M.lay[it.area],pw=r?.pw||950,pd=r?.pd||494,W=(it.wf||.2)*pw,D=(it.df||.2)*pd;return{...it,wf:+Math.min(1,D/pw).toFixed(4),df:+Math.min(1,W/pd).toFixed(4),...(/^pallet/.test(it.color||'')?{prot:!it.prot}:{}),...(it.color==='pc'||it.color==='desk'?{drot:(((it.drot||0)+(step<0?-90:90))%360+360)%360}:{})}})():{...it,rot:(((it.rot||0)+step)%360+360)%360};
   try{await store.saveDoc('mapItems',n);renderMap()}catch(e){fail(e)}}
 async function dupSel(){const sel=M.sel;if(!M.edit||sel?.t!=='it'||!S.items[sel.id]){toast('복사할 그림을 먼저 눌러 고르세요.');return}
   const it=S.items[sel.id],n={...JSON.parse(JSON.stringify(it)),id:mid(),x:+Math.min(.98,it.x+.05).toFixed(4),y:+Math.min(.98,it.y+.03).toFixed(4),isSample:false};
