@@ -1223,7 +1223,12 @@ function drawWorker(x,y,nm,faceL,n){const[px,py]=P(x,y,0),fl=faceL?-1:1,lab=n>1?
 
 /* 층 사이 계단 (오른쪽 끝, 뒤쪽) */
 const STM=['','#e9edf1','#b9c3cc','#8e9ba5'];
-function stairs(hw,hd,pos){const L=72,Wd=26,n=9,Ht=44,x0=pos?pos.x*hw*2-hw-L/2:hw-24-L,y0=pos?pos.y*hd*2-hd-Wd/2:-hd+14,parts=[];
+/* 계단 하나를 (cx,cy)에 rot 방향으로: 회전은 계단 중심 기준 */
+function stairAt(hw,hd,pos,aid){const L=72,Wd=26,cx=pos?pos.x*hw*2-hw:hw-24-L/2,cy=pos?pos.y*hd*2-hd:-hd+14+Wd/2,co=CO,si=SI,r=(TH+(pos?.rot||0))*Math.PI/180;
+  CO=Math.cos(r);SI=Math.sin(r);let inner;try{inner=stairs(0,0,null,true).svg}finally{CO=co;SI=si}
+  const[tx,ty]=P(cx,cy,0),sel=M.edit&&M.sel?.t==='stair'&&M.sel.id===aid;
+  return`<g${aid&&M.edit?` data-stair="${esc(aid)}" style="cursor:move"`:''}><g transform="translate(${f(tx)} ${f(ty)})">${sel?`<polygon points="${(()=>{CO=Math.cos(r);SI=Math.sin(r);try{return pts([[-L/2-10,-Wd/2-8,.6],[L/2+10,-Wd/2-8,.6],[L/2+10,Wd/2+8,.6],[-L/2-10,Wd/2+8,.6]])}finally{CO=co;SI=si}})()}" fill="rgba(37,99,235,.12)" stroke="var(--brand)" stroke-width="3"/>`:''}${inner}</g></g>`}
+function stairs(hw,hd,pos,local){const L=72,Wd=26,n=9,Ht=44,x0=local?-L/2:pos?pos.x*hw*2-hw-L/2:hw-24-L,y0=local?-Wd/2:pos?pos.y*hd*2-hd-Wd/2:-hd+14,parts=[];
   for(let i=0;i<n;i++){const w=L/n,x=x0+i*w;parts.push([depth(x+w/2,y0+Wd/2),box(x,y0,0,w,Wd,(i+1)*Ht/n,STM)])}
   let s=`<polygon points="${pts([[x0-6,y0-4,.5],[x0+L+6,y0-4,.5],[x0+L+6,y0+Wd+4,.5],[x0-6,y0+Wd+4,.5]])}" fill="none" stroke="#f5b700" stroke-width="2" stroke-dasharray="5 4"/>`;
   s+=parts.sort((a,b)=>a[0]-b[0]).map(p=>p[1]).join('');
@@ -1300,7 +1305,7 @@ function drawLeaf(a,r,ed){const{pw,pd}=r,sel=M.sel,sa=sel?.t==='area'&&sel.id===
   h+=`<g transform="translate(${f(r.ox)} ${f(r.oy)}) scale(${f(r.s)})"><polygon points="${pts([[-hw,-hd,-SLAB],[hw,-hd,-SLAB],[hw,hd,-SLAB],[-hw,hd,-SLAB]])}" transform="translate(6 16)" fill="var(--shadow)" filter="url(#soft)"/>`+box(-hw,-hd,-SLAB,pw,pd,SLAB,SM)+
     `<polygon points="${pts([[-hw,-hd,0],[hw,-hd,0],[hw,hd,0],[-hw,hd,0]])}" fill="${a.floor==='green'?'var(--epoxyG)':isB?'var(--epoxy)':'var(--concrete)'}" stroke="var(--edge)" stroke-width="1"/>${floorFx(pw,pd)}`+
     box(-hw,wy,0,pw,5,WALL,WM)+box(wx,-hd,0,5,pd,WALL,WM)+
-    (a.type==='floor'&&flHasStair(a)?stairs(hw,hd,a.stair).svg:'')+
+    (a.type==='floor'&&flHasStair(a)?stairAt(hw,hd,a.stair,a.id):'')+
     (ed?`<polygon points="${pts([[-hw+8,-hd+8,0],[hw-8,-hd+8,0],[hw-8,hd-8,0],[-hw+8,hd-8,0]])}" fill="none" stroke="var(--brand)" stroke-dasharray="6 6" pointer-events="none"/>`:'')+`</g>`;
   h+=`</g>`;
   let body=contents([a.id]);
@@ -1358,6 +1363,7 @@ svg.addEventListener('pointerdown',e=>{
     if(M.focus){M.focus=null;renderMap()}
     if(e.pointerType!=='mouse'&&!M.view){const w=toWorld(e),t=M.tiles.find(t=>{const r=M.lay[t.a.id];return r&&w.x>=r.x&&w.x<=r.x+r.w&&w.y>=r.y&&w.y<=r.y+r.h});if(t){openView(M.lay[t.a.id]?.fid||t.a.id);return}}
     if(e.pointerType==='mouse'&&e.button===0){rot={x:e.clientX,t:TH};svg.setPointerCapture?.(e.pointerId);svg.style.cursor='grabbing';e.preventDefault()}return}
+  const sg=e.target.closest('[data-stair]');if(sg&&!g){const aid=sg.dataset.stair,r=M.lay[aid];if(r){const w=toWorld(e);dr={stair:aid,g:sg,sx:w.x,sy:w.y,moved:false};sg.setPointerCapture?.(e.pointerId);e.preventDefault();return}}
   if(g){const id=g.dataset.it;
     if(M.conn){if(M.conn!==id){const dup=Object.values(S.pipes).some(p=>(p.a===M.conn&&p.b===id)||(p.a===id&&p.b===M.conn));if(dup)toast('이미 배관으로 이어져 있습니다.');else{const pid=mid();store.saveDoc('mapPipes',{id:pid,a:M.conn,b:id}).catch(fail);M.sel={t:'pipe',id:pid};toast('배관을 연결했습니다.')}}M.conn=null;renderMap();return}
     const it=S.items[id],l=loc(it),w=toWorld(e),[px,py]=P(l.x,l.y,0);dr={id,g,sx:w.x,sy:w.y,px,py,moved:false};g.setPointerCapture?.(e.pointerId);e.preventDefault();return}
@@ -1369,8 +1375,13 @@ svg.addEventListener('pointerdown',e=>{
 svg.addEventListener('pointermove',e=>{
   if(rot){setTH(rot.t-(e.clientX-rot.x)*.5);if(!raf)raf=requestAnimationFrame(()=>{raf=0;renderMap()});return}
   if(!dr)return;const w=toWorld(e),dx=w.x-dr.sx,dy=w.y-dr.sy;if(!dr.moved&&Math.hypot(dx,dy)<4)return;dr.moved=true;S.drag=true;dr.wx=w.x;dr.wy=w.y;
+  if(dr.stair){const r=M.lay[dr.stair];dr.g.setAttribute('transform',`translate(${f(dx/r.s)} ${f(dy/r.s)})`);return}
   const r=M.lay[S.items[dr.id].area];dr.g.setAttribute('transform',`translate(${f(dr.px+dx/r.s)} ${f(dr.py+dy/r.s)})`)});
 const end=async e=>{if(rot){const moved=Math.abs(e.clientX-rot.x)>4;rot=null;svg.style.cursor='';if(!moved&&!M.view&&e.type==='pointerup'){const w=toWorld(e),t=M.tiles.find(t=>{const r=M.lay[t.a.id];return r&&w.x>=r.x&&w.x<=r.x+r.w&&w.y>=r.y&&w.y<=r.y+r.h});if(t)openView(M.lay[t.a.id]?.fid||t.a.id)}return}
+  if(dr&&dr.stair){const d=dr;dr=null;S.drag=false;M.sel={t:'stair',id:d.stair};if(!d.moved){renderMap();return}
+    const a=S.areas[d.stair],r=M.lay[d.stair];if(!a||!r){renderMap();return}const[lx,ly]=inv((d.wx-r.ox)/r.s,(d.wy-r.oy)/r.s);
+    const n={...a,stair:{...(a.stair||{}),x:+clamp((lx+r.pw/2)/r.pw,.05,.95).toFixed(4),y:+clamp((ly+r.pd/2)/r.pd,.05,.95).toFixed(4)}};
+    try{await store.saveDoc('mapAreas',n)}catch(err){fail(err)}renderMap();return}
   if(!dr)return;const d=dr;dr=null;S.drag=false;const it=S.items[d.id];
   if(!d.moved){M.sel={t:'it',id:d.id};renderMap();return}
   const ar=leafAtScreen(d.wx,d.wy)||it.area,r=M.lay[ar],[lx,ly]=inv((d.wx-r.ox)/r.s,(d.wy-r.oy)/r.s);
@@ -1402,6 +1413,11 @@ function panel(){
     ${leaf?`<h5>다른 구역 배치 가져오기</h5><div class="row"><select id="pSrc" aria-label="가져올 구역">${leaves().filter(x=>x.id!==a.id).map(x=>`<option value="${esc(x.id)}"${x.name==='5동'?' selected':''}>${esc(areaPath(x.id))}</option>`).join('')}</select></div><div class="row" style="margin-top:6px"><label class="f">코드 앞자리<input id="pPre" value="${esc(defPrefix(a.id))}" maxlength="10"></label><button data-p="cloneOne" style="align-self:end">가져오기</button></div>`:''}
     ${leaf?`<h5>점검 동선</h5><p class="hint">${(a.route||[]).length?`${(a.route||[]).length}곳을 순서대로 잇고 있습니다. 그림을 눌러 넣거나 빼고 순서를 바꿉니다.`:'아직 동선이 없습니다. 그림을 누르고 ‘동선에 추가’를 누르세요.'}</p>${(a.route||[]).length?'<div class="row"><button data-p="clrRoute">동선 모두 지우기</button></div>':''}`+addBox(a.id)+unBox(a.id):''}
     <div class="row" style="margin-top:16px"><button class="dang" data-p="delArea">${TN} 삭제</button></div>`}
+  else if(sel?.t==='stair'&&S.areas[sel.id]){const a=S.areas[sel.id];
+    h=`<h4>계단</h4><p class="hint" style="margin-top:-6px">${esc(areaPath(a.id))} · 끌어서 옮기거나 키보드 화살표(←↑→↓)로 조금씩 옮깁니다. Shift를 같이 누르면 크게 움직입니다.</p>
+    <div class="row"><label class="f">방향<select id="pStRot">${[0,45,90,135,180,225,270,315].map(v=>`<option value="${v}"${(a.stair?.rot||0)==v?' selected':''}>${v?v+'° 돌림':'기본'}</option>`).join('')}</select></label></div>
+    <div class="row"><button data-p="rot90" data-d="-90" title="Shift+R">⟲ 90°</button><button data-p="rot90" data-d="90" title="키보드 R">⟳ 90°</button><button data-p="rot90" data-d="-45" title="Shift+E">⟲ 45°</button><button data-p="rot90" data-d="45" title="키보드 E">⟳ 45°</button></div>
+    <p class="hint">계단은 같은 번호의 층(예: 1A·1B·1C)이 위아래로 붙어 있을 때 자동으로 생깁니다.</p>`}
   else if(sel?.t==='it'&&S.items[sel.id]){const it=S.items[sel.id],eq=it.equipId&&S.equip[it.equipId];
     const used=new Set(Object.values(S.items).filter(i=>i.equipId&&i.id!==it.id).map(i=>i.equipId));
     h=`<h4>${esc(eq?eq.name:(it.label||KINDS[it.kind]?.[0]))}</h4><p class="hint" style="margin-top:-6px">${esc(areaPath(it.area))} · 끌어서 옮기거나 키보드 화살표(←↑→↓)로 조금씩 옮깁니다. Shift를 같이 누르면 크게 움직입니다.</p>
@@ -1505,6 +1521,8 @@ async function pAct(a,btn){
   }catch(err){fail(err)}
 }
 $('#mp').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)pAct(b.dataset.p,b)});
+$('#mp').addEventListener('change',async e=>{if(e.target.id!=='pStRot'||M.sel?.t!=='stair')return;const a=S.areas[M.sel.id];if(!a)return;
+  try{await store.saveDoc('mapAreas',{...a,stair:{...(a.stair||{}),rot:+e.target.value}})}catch(err){fail(err)}renderMap()});
 $('#mp').addEventListener('change',async e=>{const sel=M.sel,t=e.target;if(!sel)return;
   try{
   if(sel.t==='area'){const a={...S.areas[sel.id]};if(t.id==='pName'){const v=t.value.trim();if(!v){toast('이름을 비워 둘 수 없습니다.');t.value=a.name;return}a.name=v}else if(t.id==='pFloor')a.floor=t.value;else if(t.id==='pSpan')a.span=+t.value;else if(t.id==='pRows')a.rows=+t.value;else return;t.blur();await store.saveDoc('mapAreas',a)}
@@ -1652,7 +1670,8 @@ function updUndo(){const b=$('#mUndo');if(!b)return;b.hidden=!M.edit;b.disabled=
 async function undo(){const g=UNDO.pop();if(!g){toast('되돌릴 작업이 없습니다.');updUndo();return}undoing=true;
   try{for(const x of[...g].reverse()){if(x.c==='equipment'){if(x.prev)await store.saveEquip(x.prev);else{await store.delEquip(x.id);const n={...S.equip};delete n[x.id];S.equip=n}}else if(x.prev)await store.saveDoc(x.c,x.prev);else await store.delDoc(x.c,x.id)}
     if(M.sel&&((M.sel.t==='it'&&!S.items[M.sel.id])||(M.sel.t==='area'&&!S.areas[M.sel.id])))M.sel=null;toast('되돌렸습니다.');render()}catch(e){fail(e)}finally{undoing=false;updUndo()}}
-async function rot90(step=90){const sel=M.sel;if(!M.edit||sel?.t!=='it'||!S.items[sel.id])return;const it=S.items[sel.id];lastT=0;
+async function rot90(step=90){const sel=M.sel;if(M.edit&&sel?.t==='stair'&&S.areas[sel.id]){const a=S.areas[sel.id],st=a.stair||{};let x=st.x,y=st.y;if(x==null){const r=M.lay[a.id],pw=r?.pw||950,pd=r?.pd||494;x=+((pw-24-36)/pw).toFixed(4);y=+((14+13)/pd).toFixed(4)}
+    try{await store.saveDoc('mapAreas',{...a,stair:{...st,x,y,rot:(((st.rot||0)+step)%360+360)%360}})}catch(e){fail(e)}renderMap();return}if(!M.edit||sel?.t!=='it'||!S.items[sel.id])return;const it=S.items[sel.id];lastT=0;
   const n=it.kind==='zone'?(()=>{const r=M.lay[it.area],pw=r?.pw||950,pd=r?.pd||494,W=(it.wf||.2)*pw,D=(it.df||.2)*pd;return{...it,wf:+Math.min(1,D/pw).toFixed(4),df:+Math.min(1,W/pd).toFixed(4),...(/^pallet/.test(it.color||'')?{prot:!it.prot}:{})}})():{...it,rot:(((it.rot||0)+step)%360+360)%360};
   try{await store.saveDoc('mapItems',n);renderMap()}catch(e){fail(e)}}
 async function dupSel(){const sel=M.sel;if(!M.edit||sel?.t!=='it'||!S.items[sel.id]){toast('복사할 그림을 먼저 눌러 고르세요.');return}
@@ -1680,7 +1699,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&M.conn){M.conn=null;renderMa
 /* 맵 편집: 그림을 고른 뒤 키보드 화살표로 옮기기 (Shift = 크게) */
 let kbT=null;const kbPend=new Set();
 addEventListener('keydown',e=>{
-  if(!M.edit||M.sel?.t!=='it'||!S.items[M.sel.id])return;
+  if(!M.edit||!(M.sel?.t==='it'&&S.items[M.sel.id]||M.sel?.t==='stair'&&S.areas[M.sel.id]))return;
   const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!k)return;
   const tg=e.target;if(tg&&(/^(INPUT|SELECT|TEXTAREA)$/.test(tg.tagName)||tg.isContentEditable))return;
   if(!$('#map')?.getBoundingClientRect().width)return;
@@ -1688,6 +1707,9 @@ addEventListener('keydown',e=>{
   const vx=[KX*CO,KY*SI],vy=[-KX*SI,KY*CO],hx=Math.abs(vx[0])/Math.hypot(...vx)>=Math.abs(vy[0])/Math.hypot(...vy);
   const H=hx?['x',Math.sign(vx[0])]:['y',Math.sign(vy[0])],V=hx?['y',Math.sign(vy[1])]:['x',Math.sign(vx[1])];
   const st=e.shiftKey?.01:.002,[ax,sg]=k[0]?H:V,d=(k[0]||k[1])*sg*st;
+  if(M.sel.t==='stair'){const a=S.areas[M.sel.id],r=M.lay[a.id],st={...(a.stair||{})};if(st.x==null){const pw=r?.pw||950,pd=r?.pd||494;st.x=+((pw-24-36)/pw).toFixed(4);st.y=+((14+13)/pd).toFixed(4)}
+    st[ax]=+clamp(st[ax]+d,.05,.95).toFixed(4);undoMark('mapAreas',a.id);const n={...a,stair:st};S.areas={...S.areas,[a.id]:n};renderMap();
+    clearTimeout(kbT);kbT=setTimeout(async()=>{try{if(S.areas[a.id])await store.saveDoc('mapAreas',S.areas[a.id])}catch(err){fail(err)}},400);return}
   const it=S.items[M.sel.id],n={...it,[ax]:+clamp(it[ax]+d,.01,.99).toFixed(4)};undoMark('mapItems',it.id);
   S.items={...S.items,[it.id]:n};kbPend.add(it.id);renderMap();
   clearTimeout(kbT);kbT=setTimeout(async()=>{const ids=[...kbPend];kbPend.clear();try{for(const id of ids)if(S.items[id])await store.saveDoc('mapItems',S.items[id])}catch(err){fail(err)}},400);
