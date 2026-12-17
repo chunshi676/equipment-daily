@@ -833,11 +833,8 @@ const KINDS={
     add(-40,26,box(-52,20,0,14,12,56,'white')+face([[-38,26,30],[-38,30,30],[-38,30,46],[-38,26,46]],'#26364f'));
     E.sort((a,b)=>a[0]-b[0]);return E.map(e=>e[1]).join('')+pipe3([[-6,-24,104],[-6,-40,104],[-6,-40,130]],'#3aa6ba',3)}],
   pvessel:['큰 압력용기',124,40,()=>{const R=24,z1=100;let o=vcyl(0,0,R,0,z1,'steel','dome');
-    /* 몸통 띠 (용접선) */
-    o+=`<path class="l" d="${[30,64].map(z=>`M${f(-KX*R)} ${f(-z)}A${f(KX*R)} ${f(KY*R)} 0 0 0 ${f(KX*R)} ${f(-z)}`).join('')}" style="stroke:#8e9ba5;stroke-width:1.2"/>`;
-    /* 위쪽: 안전밸브 + 노즐 */
+    /* 위쪽: 안전밸브 */
     const zt=z1+R*.55;o+=vcyl(0,0,3.2,zt-4,zt+8,'dark')+vcyl(0,0,5,zt+8,zt+12,'steel');const[sx,sy]=P(0,0,zt+15);o+=`<circle cx="${f(sx)}" cy="${f(sy)}" r="3" fill="#dc2626"/>`;
-    o+=pipe3([[-12,6,z1+R*.35],[-12,6,zt+4],[-30,6,zt+4]],'#3aa6ba',2.6);
     return o}],
   lrack:['렉 (선반)',100,70,(it)=>longRack(it?.L||160,it?.vs!==false)],
   ltable0:['긴 테이블 (빈)',36,70,(it)=>longTable(it?.L||160,0,false)],
