@@ -1228,21 +1228,24 @@ const workersIn=ids=>{const W0=workerSpots(),o=new Set();for(const id in W0){con
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function drawWorker(x,y,nm,faceL,n){const[px,py]=P(x,y,0),fl=faceL?-1:1,lab=n>1?`${nm} · 담당 ${n}대`:nm,w=tw(lab)*.9+16,hi=M.wkHi===nm;
   return`<g class="wkr" data-wk="${esc(nm)}" transform="translate(${f(px)} ${f(py)})" style="cursor:pointer" role="button" aria-label="${esc('작업자 '+lab)}">
-  <rect x="-24" y="-130" width="48" height="134" fill="transparent"/>
-  <ellipse cx="0" cy="1" rx="22" ry="7" fill="#14202c" opacity=".22"/>${hi?'<ellipse cx="0" cy="1" rx="30" ry="11" fill="none" stroke="var(--brand)" stroke-width="3"/>':''}
-  <g transform="scale(${fl*1.5} 1.5)">
-   <rect x="-7.5" y="-28" width="6.5" height="27" rx="2" fill="#1e3a5f"/><rect x="1" y="-28" width="6.5" height="27" rx="2" fill="#172f4d"/>
-   
-   <rect x="-9" y="-3" width="8.5" height="4" rx="1.5" fill="#111827"/><rect x="0.5" y="-3" width="8.5" height="4" rx="1.5" fill="#0b1220"/>
-   <path d="M-12 -50 Q-12 -55 -7 -55 H7 Q12 -55 12 -50 V-26 H-12Z" fill="#1e3a5f"/><path d="M3 -55 H7 Q12 -55 12 -50 V-26 H3Z" fill="#172f4d"/>
-   <rect x="-12" y="-40" width="24" height="2.8" fill="#f8fafc"/><rect x="-1" y="-55" width="2" height="29" fill="#0f2338"/>
-   <rect x="-16" y="-52" width="5.5" height="22" rx="2.7" fill="#1e3a5f"/>
-   <g>${RM?'':'<animateTransform attributeName="transform" type="rotate" values="0 13 -51;-14 13 -51;0 13 -51" dur="1.6s" repeatCount="indefinite"/>'}<rect x="10.5" y="-53" width="5.5" height="15" rx="2.7" fill="#172f4d" transform="rotate(-100 13 -51)"/><circle cx="27.8" cy="-53.6" r="3" fill="#f1c27d"/></g>
-   <rect x="-2.5" y="-59" width="5" height="5" fill="#e0ac69"/>
-   <circle cx="0" cy="-64" r="7.5" fill="#f1c27d"/><circle cx="3" cy="-64" r="1.1" fill="#3b2a1a"/>
-   <path d="M-8.5 -66 Q-8.5 -76 0 -76 Q8.5 -76 8.5 -66Z" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/><rect x="-10.5" y="-67" width="21" height="2.8" rx="1.4" fill="#e2e8f0" stroke="#94a3b8" stroke-width=".6"/>
+  <rect x="-16" y="-72" width="32" height="76" fill="transparent"/>
+  <ellipse cx="0" cy="1" rx="13" ry="4.5" fill="#14202c" opacity=".2"/>${hi?'<ellipse cx="0" cy="1" rx="19" ry="7" fill="none" stroke="var(--brand)" stroke-width="2.5"/>':''}
+  <g transform="scale(${fl} 1)">
+   <rect x="-6" y="-15" width="5" height="14" rx="2.2" fill="#1e3a5f"/><rect x="1" y="-15" width="5" height="14" rx="2.2" fill="#172f4d"/>
+   <rect x="-7.5" y="-3" width="7" height="3.6" rx="1.8" fill="#111827"/><rect x="0.5" y="-3" width="7" height="3.6" rx="1.8" fill="#0b1220"/>
+   <rect x="-10" y="-33" width="20" height="20" rx="7" fill="#1e3a5f"/><path d="M2 -33 H3 Q10 -33 10 -26 V-20 Q10 -13 3 -13 H2Z" fill="#172f4d"/>
+   <rect x="-10" y="-24.5" width="20" height="2.6" fill="#f8fafc"/>
+   <rect x="-13.5" y="-31" width="4.6" height="13" rx="2.3" fill="#1e3a5f"/><circle cx="-11.2" cy="-17.8" r="2.4" fill="#ffe2cf"/>
+   <g>${RM?'':'<animateTransform attributeName="transform" type="rotate" values="0 9 -30;-16 9 -30;0 9 -30" dur="1.6s" repeatCount="indefinite"/>'}<rect x="7" y="-32" width="4.6" height="12" rx="2.3" fill="#172f4d" transform="rotate(-110 9 -30)"/><circle cx="20.4" cy="-33.6" r="2.4" fill="#ffe2cf"/></g>
+   <circle cx="0" cy="-44" r="11.5" fill="#ffe2cf"/><path d="M6 -53 A11.5 11.5 0 0 1 6 -35 A13 13 0 0 0 6 -53Z" fill="#f7cdb4" opacity=".7"/>
+   <circle cx="-4" cy="-42.5" r="1.5" fill="#2b1d14"/><circle cx="4" cy="-42.5" r="1.5" fill="#2b1d14"/>
+   <circle cx="-3.6" cy="-43" r=".5" fill="#fff"/><circle cx="4.4" cy="-43" r=".5" fill="#fff"/>
+   <ellipse cx="-7" cy="-39.2" rx="2.3" ry="1.4" fill="#ff9aa2" opacity=".55"/><ellipse cx="7" cy="-39.2" rx="2.3" ry="1.4" fill="#ff9aa2" opacity=".55"/>
+   <path d="M-2 -38.6 Q0 -36.8 2 -38.6" fill="none" stroke="#8a4b3b" stroke-width="1" stroke-linecap="round"/>
+   <path d="M-12.5 -46.5 Q-12.5 -60 0 -60 Q12.5 -60 12.5 -46.5Z" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/><path d="M-6 -57 Q-3 -59 1 -59" fill="none" stroke="#fff" stroke-width="1.6" opacity=".9"/>
+   <rect x="-14.5" y="-48" width="29" height="3" rx="1.5" fill="#e2e8f0" stroke="#94a3b8" stroke-width=".6"/>
   </g>
-  <g transform="translate(0 -122)"><rect x="${f(-w/2-3)}" y="-19" width="${f(w+6)}" height="22" rx="11" fill="#1e3a5f" opacity=".95"/><text x="0" y="-3.5" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${esc(lab)}</text></g></g>`}
+  <g transform="translate(0 -70)"><rect x="${f(-w/2-3)}" y="-19" width="${f(w+6)}" height="22" rx="11" fill="#1e3a5f" opacity=".95"/><text x="0" y="-3.5" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${esc(lab)}</text></g></g>`}
 
 /* 층 사이 계단 (오른쪽 끝, 뒤쪽) */
 const STM=['','#e9edf1','#b9c3cc','#8e9ba5'];
