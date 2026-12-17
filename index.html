@@ -1305,7 +1305,7 @@ function drawLeaf(a,r,ed){const{pw,pd}=r,sel=M.sel,sa=sel?.t==='area'&&sel.id===
   h+=`<g transform="translate(${f(r.ox)} ${f(r.oy)}) scale(${f(r.s)})"><polygon points="${pts([[-hw,-hd,-SLAB],[hw,-hd,-SLAB],[hw,hd,-SLAB],[-hw,hd,-SLAB]])}" transform="translate(6 16)" fill="var(--shadow)" filter="url(#soft)"/>`+box(-hw,-hd,-SLAB,pw,pd,SLAB,SM)+
     `<polygon points="${pts([[-hw,-hd,0],[hw,-hd,0],[hw,hd,0],[-hw,hd,0]])}" fill="${a.floor==='green'?'var(--epoxyG)':isB?'var(--epoxy)':'var(--concrete)'}" stroke="var(--edge)" stroke-width="1"/>${floorFx(pw,pd)}`+
     box(-hw,wy,0,pw,5,WALL,WM)+box(wx,-hd,0,5,pd,WALL,WM)+
-    (a.type==='floor'&&flHasStair(a)?stairAt(hw,hd,a.stair,a.id):'')+
+    (a.type==='floor'&&flHasStair(a)&&!a.stair?.hidden?stairAt(hw,hd,a.stair,a.id):'')+
     (ed?`<polygon points="${pts([[-hw+8,-hd+8,0],[hw-8,-hd+8,0],[hw-8,hd-8,0],[-hw+8,hd-8,0]])}" fill="none" stroke="var(--brand)" stroke-dasharray="6 6" pointer-events="none"/>`:'')+`</g>`;
   h+=`</g>`;
   let body=contents([a.id]);
@@ -1412,12 +1412,12 @@ function panel(){
     ${bld||(f&&isFlF(a))?`<h5>층</h5><div class="row"><label class="f">새 층 이름 (맨 아래에 추가)<input id="pFl" placeholder="예: 5A" maxlength="10"></label><button data-p="addFl" class="pri" style="align-self:end">＋ 추가</button></div><p class="hint">${kids(a.id).length?`위에서부터: ${kids(a.id).map(x=>esc(x.name)).join(' → ')}`:'층을 처음 추가하면 이 동의 그림이 그 층으로 옮겨집니다.'}</p>`:''}
     ${leaf?`<h5>다른 구역 배치 가져오기</h5><div class="row"><select id="pSrc" aria-label="가져올 구역">${leaves().filter(x=>x.id!==a.id).map(x=>`<option value="${esc(x.id)}"${x.name==='5동'?' selected':''}>${esc(areaPath(x.id))}</option>`).join('')}</select></div><div class="row" style="margin-top:6px"><label class="f">코드 앞자리<input id="pPre" value="${esc(defPrefix(a.id))}" maxlength="10"></label><button data-p="cloneOne" style="align-self:end">가져오기</button></div>`:''}
     ${leaf?`<h5>점검 동선</h5><p class="hint">${(a.route||[]).length?`${(a.route||[]).length}곳을 순서대로 잇고 있습니다. 그림을 눌러 넣거나 빼고 순서를 바꿉니다.`:'아직 동선이 없습니다. 그림을 누르고 ‘동선에 추가’를 누르세요.'}</p>${(a.route||[]).length?'<div class="row"><button data-p="clrRoute">동선 모두 지우기</button></div>':''}`+addBox(a.id)+unBox(a.id):''}
-    <div class="row" style="margin-top:16px"><button class="dang" data-p="delArea">${TN} 삭제</button></div>`}
+    ${a.type==='floor'&&flHasStair(a)&&a.stair?.hidden?`<h5>계단</h5><div class="row"><button data-p="stairShow">↺ 계단 다시 표시</button></div>`:''}<div class="row" style="margin-top:16px"><button class="dang" data-p="delArea">${TN} 삭제</button></div>`}
   else if(sel?.t==='stair'&&S.areas[sel.id]){const a=S.areas[sel.id];
     h=`<h4>계단</h4><p class="hint" style="margin-top:-6px">${esc(areaPath(a.id))} · 끌어서 옮기거나 키보드 화살표(←↑→↓)로 조금씩 옮깁니다. Shift를 같이 누르면 크게 움직입니다.</p>
     <div class="row"><label class="f">방향<select id="pStRot">${[0,45,90,135,180,225,270,315].map(v=>`<option value="${v}"${(a.stair?.rot||0)==v?' selected':''}>${v?v+'° 돌림':'기본'}</option>`).join('')}</select></label></div>
     <div class="row"><button data-p="rot90" data-d="-90" title="Shift+R">⟲ 90°</button><button data-p="rot90" data-d="90" title="키보드 R">⟳ 90°</button><button data-p="rot90" data-d="-45" title="Shift+E">⟲ 45°</button><button data-p="rot90" data-d="45" title="키보드 E">⟳ 45°</button></div>
-    <p class="hint">계단은 같은 번호의 층(예: 1A·1B·1C)이 위아래로 붙어 있을 때 자동으로 생깁니다.</p>`}
+    <div class="row" style="margin-top:14px"><button class="dang" data-p="stairDel">계단 삭제</button></div><p class="hint">지운 계단은 층 바닥(빈 곳)을 눌러 층 패널의 ‘계단 다시 표시’로 되살릴 수 있습니다.</p>`}
   else if(sel?.t==='it'&&S.items[sel.id]){const it=S.items[sel.id],eq=it.equipId&&S.equip[it.equipId];
     const used=new Set(Object.values(S.items).filter(i=>i.equipId&&i.id!==it.id).map(i=>i.equipId));
     h=`<h4>${esc(eq?eq.name:(it.label||KINDS[it.kind]?.[0]))}</h4><p class="hint" style="margin-top:-6px">${esc(areaPath(it.area))} · 끌어서 옮기거나 키보드 화살표(←↑→↓)로 조금씩 옮깁니다. Shift를 같이 누르면 크게 움직입니다.</p>
@@ -1499,6 +1499,7 @@ async function pAct(a,btn){
   else if(a==='conn'){M.conn=sel.id;renderMap()}
   else if(a==='kmv'){const it=S.items[sel.id],[ux,uy]=btn.dataset.d.split(',').map(Number);await shiftItems(sameKind(it),ux*.01,uy*.01);renderMap()}
   else if(a==='dupItem'){await dupSel();return}
+  else if(a==='stairDel'||a==='stairShow'){const id=M.sel?.id,ar=S.areas[id];if(!ar)return;try{await store.saveDoc('mapAreas',{...ar,stair:{...(ar.stair||{}),hidden:a==='stairDel'}})}catch(e){fail(e);return}M.sel=a==='stairDel'?{t:'area',id}:{t:'stair',id};toast(a==='stairDel'?'계단을 지웠습니다. 되돌리기(Ctrl+Z)나 층 패널의 ‘계단 다시 표시’로 되살릴 수 있습니다.':'계단을 다시 표시했습니다.');renderMap();return}
   else if(a==='rot90'){await rot90(+(btn.dataset.d||90));return}
   else if(a==='doorSw'){const it=S.items[sel.id];lastT=0;await store.saveDoc('mapItems',{...it,kind:it.kind==='door'?'door2':'door'});renderMap();return}
   else if(a==='grpset'){const g=btn.dataset.g,ids=new Set();for(const i of Object.values(S.items))if(i.equipId&&under(sel.id).includes(i.area))ids.add(i.equipId);const L=[...ids].filter(id=>S.equip[id]&&(S.equip[id].group||'')!==g);if(!L.length){toast('바꿀 설비가 없습니다.');return}if(!await ask(`이 구역 설비 ${L.length}대를 '${g?GRP[g]:'미지정'}'(으)로 지정할까요?`))return;try{for(const id of L)await store.saveEquip({...S.equip[id],group:g});toast(`${L.length}대를 ${g?GRP[g]:'미지정'}(으)로 지정했습니다.`);render()}catch(err){fail(err)}}
