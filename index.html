@@ -832,6 +832,24 @@ const KINDS={
     add(0,0,vcyl(0,0,3,62,98,'steel')+vcyl(0,0,5,90,100,'dark'));
     add(-40,26,box(-52,20,0,14,12,56,'white')+face([[-38,26,30],[-38,30,30],[-38,30,46],[-38,26,46]],'#26364f'));
     E.sort((a,b)=>a[0]-b[0]);return E.map(e=>e[1]).join('')+pipe3([[-6,-24,104],[-6,-40,104],[-6,-40,130]],'#3aa6ba',3)}],
+  ltable:['긴 테이블',48,70,()=>{const x0=-80,x1=80,y0=-20,y1=20,zt=30,TOP=['','#c79a62','#a57a46','#8a6236'],parts=[];
+    /* 다리 + 아래 가로대 */
+    let t='';for(const[x,y]of[[x0+4,y0+4],[x1-4,y0+4],[x1-4,y1-4],[x0+4,y1-4]].sort((a,b)=>depth(...a)-depth(...b)))t+=pipe3([[x,y,0],[x,y,zt-3]],'#3f3a35',2.8);
+    for(const y of[y0+4,y1-4])t+=pipe3([[x0+4,y,7],[x1-4,y,7]],'#3f3a35',2);
+    t+=box(x0,y0,zt-3,x1-x0,y1-y0,3,TOP);parts.push([-1e9,t]);
+    /* 라벨 프린터 */
+    const PR=['','#e8edf2','#c3ccd6','#9aa6b3'],px=x0+10,py=y0+8,pw=26,pd=22,ph=13;let p=box(px,py,zt,pw,pd,ph,PR)+box(px+3,py+3,zt+ph,pw-6,pd-9,2.5,['','#3a4049','#262b32','#1b1f25']);
+    if(Math.abs(CO)>.15){const fy=CO>=0?py+pd:py;p+=face([[px+5,fy,zt+4],[px+pw-5,fy,zt+4],[px+pw-5,fy,zt+6],[px+5,fy,zt+6]],'#1f2937');
+      p+=face([[px+7,fy,zt+5],[px+pw-7,fy,zt+5],[px+pw-7,fy+(CO>=0?9:-9),zt+.6],[px+7,fy+(CO>=0?9:-9),zt+.6]],'#ffffff');
+      const[lx,ly]=P(px+pw-5,fy,zt+10);p+=`<circle cx="${f(lx)}" cy="${f(ly)}" r="1.5" fill="#22c55e"/>`}
+    p+=vcyl(px+pw/2,py+pd-6,4.5,zt+ph+2.5,zt+ph+4,'white');parts.push([depth(px+pw/2,py+pd/2),p]);
+    /* 라벨 수납함 3개 (서랍 3단) */
+    const BX=['','#ffd08a','#f2ae4f','#d98f2e'];
+    for(const k of[0,1,2]){const bx=x0+62+k*30,by=y0+6,bw=24,bd=22,bh=15;let o=box(bx,by,zt,bw,bd,bh,BX);
+      if(Math.abs(CO)>.15){const fy=CO>=0?by+bd:by;let d='';for(const z of[zt+5,zt+10])d+='M'+P(bx,fy,z).map(f).join(' ')+'L'+P(bx+bw,fy,z).map(f).join(' ');
+        for(const z of[zt+2.5,zt+7.5,zt+12.5]){const[a2,b2]=P(bx+bw/2,fy,z);d+=`M${f(a2-3)} ${f(b2)}h6`}o+=`<path d="${d}" fill="none" stroke="#8a5a14" stroke-width="1.1"/>`}
+      parts.push([depth(bx+bw/2,by+bd/2),o])}
+    return parts.sort((a,b)=>a[0]-b[0]).map(q=>q[1]).join('')}],
   airshower:['에어샤워',80,26,()=>box(-18,-16,0,36,32,74,'white')+(CO>.1?face([[-14,16,2],[-0.6,16,2],[-0.6,16,64],[-14,16,64]],'rgba(186,230,253,.7)')+face([[0.6,16,2],[14,16,2],[14,16,64],[0.6,16,64]],'rgba(186,230,253,.6)'):'')+box(-20,-18,74,40,36,4,'navy')],
   cabinet:['캐비넷',100,38,()=>{let inner='';for(const z of[30,62]){inner+=box(-31,-18,z,62,34,2.5,'steel');const bs=[[-20,-6],[-6,-8],[8,-6],[20,-8]].sort((a,b)=>depth(...a)-depth(...b));for(const[x,y]of bs)inner+=vcyl(x,y,4.5,z+2.5,z+20,x%2?'white':'teal')}inner+=box(-31,-18,0,62,34,4,'steel');for(const[x,y]of[[-14,-6],[10,-6]].sort((a,b)=>depth(...a)-depth(...b)))inner+=vcyl(x,y,6,4,26,'steel');return cabinet(inner,-34,34,-20,24,96)}],
   refine:['정제 세트',118,40,(it)=>it?.cab?cabinet(refineBody(),-38,38,-28,28,114):refineBody()],
