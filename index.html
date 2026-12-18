@@ -1452,8 +1452,8 @@ const mid=p=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 svg.addEventListener('pointerdown',e=>{
   const g=e.target.closest('[data-it]'),pg=e.target.closest('[data-pipe]'),ag=e.target.closest('[data-area]');
   if(M.place){const w=toWorld(e),ar=leafAtScreen(w.x,w.y);if(!ar){toast('층 바닥 안을 눌러 주세요.');return}if(M.place.area&&ar!==M.place.area&&!confirm(`처음 고른 층과 다른 곳(${areaPath(ar)})입니다. 여기에 놓을까요?`))return;
-    const r=M.lay[ar],[lx,ly]=inv((w.x-r.ox)/r.s,(w.y-r.oy)/r.s),k=M.place.kind,id=mid();M.place=null;$('#plBanner').hidden=true;
-    store.saveDoc('mapItems',{id,area:ar,x:+clamp((lx-(r.xoff||0)+r.pw/2)/r.pw,.03,.97).toFixed(4),y:+clamp((ly+r.pd/2)/r.pd,.04,.96).toFixed(4),kind:k,s:1,rot:0,label:KINDS[k][0],equipId:null}).then(()=>{M.sel={t:'it',id};renderMap();toast(`${KINDS[k][0]}을(를) 놓았습니다. 끌거나 화살표로 위치를 다듬으세요.`)}).catch(fail);e.preventDefault();return}
+    const r=M.lay[ar],[lx,ly]=inv((w.x-r.ox)/r.s,(w.y-r.oy)/r.s),k=M.place.kind,zn=M.place.zone,id=mid();M.place=null;$('#plBanner').hidden=true;
+    store.saveDoc('mapItems',newPlaced(k,zn,ar,+clamp((lx-(r.xoff||0)+r.pw/2)/r.pw,.03,.97).toFixed(4),+clamp((ly+r.pd/2)/r.pd,.04,.96).toFixed(4),id)).then(()=>{M.sel={t:'it',id};renderMap();toast(`${plName(k,zn)}을(를) 놓았습니다.${zn?' 패널에서 폭·깊이를 맞추세요.':''} 끌거나 화살표로 위치를 다듬으세요.`)}).catch(fail);e.preventDefault();return}
   const wk=e.target.closest('[data-wk]');if(wk&&!M.edit){M.wkHi=M.wkHi===wk.dataset.wk?null:wk.dataset.wk;renderMap();return}
   const tf=e.target.closest('[data-tfl]');if(tf){M.tileFl={...(M.tileFl||{}),[tf.dataset.bld]:tf.dataset.tfl};renderMap();return}
   const fp=e.target.closest('[data-flpick]');if(fp){const b=fp.dataset.bld,id=fp.dataset.flpick;if(M.edit)M.sel={t:'area',id};if(M.view===b){M.flOpen={...M.flOpen,[b]:id};try{localStorage.setItem('eq-daily:flopen',JSON.stringify(M.flOpen))}catch(err){}renderMap();return}openView(id);return}if(false){M.flOpen={...M.flOpen,[b]:M.flOpen[b]===id?null:id};try{localStorage.setItem('eq-daily:flopen',JSON.stringify(M.flOpen))}catch(err){}if(M.edit)M.sel={t:'area',id};renderMap();return}
@@ -1691,8 +1691,10 @@ function renderKinds(){if(S.view!=='kinds')return;const{by,zb}=kvUse(),q=($('#kv
   $('#kvGone').innerHTML=gone.length?`<h3 class="kv-h3">삭제한 그림 (${gone.length})</h3><div class="kv-gone">${gone.map(([k,n,z])=>`<span>${esc(n)}<button data-kvback="${esc(k)}" data-z="${z?1:''}">되살리기</button></span>`).join('')}</div>`:'';}
 
 /* 그림 놓기 모드: 맵에서 누른 자리에 놓기 */
-function startPlace(k,ar){location.hash='map';setTimeout(()=>{const a=S.areas[ar];openView(a?.type==='floor'?a.id:(M.tiles?.some(t=>t.a.id===ar)?ar:a?.parent||null));
-    if(!M.edit)$('#mEdit').click();M.place={kind:k,area:ar};M.sel=null;$('#plTxt').textContent=`‘${KINDS[k][0]}’을(를) 놓을 자리를 ${areaPath(ar)} 바닥에서 누르세요`;$('#plBanner').hidden=false;renderMap()},40)}
+function newPlaced(k,zone,ar,x,y,id){return zone?{id,area:ar,x,y,kind:'zone',color:k,label:'',wf:.2,df:.25,s:1,equipId:null}:{id,area:ar,x,y,kind:k,s:1,rot:0,label:KINDS[k][0],equipId:null}}
+const plName=(k,zone)=>zone?(ZNAMES.find(z=>z[0]===k)||[k,k])[1]:KINDS[k][0];
+function startPlace(k,ar,zone){location.hash='map';setTimeout(()=>{const a=S.areas[ar];openView(a?.type==='floor'?a.id:(M.tiles?.some(t=>t.a.id===ar)?ar:a?.parent||null));
+    if(!M.edit)$('#mEdit').click();M.place={kind:k,area:ar,zone:!!zone};M.sel=null;$('#plTxt').textContent=`‘${plName(k,zone)}’을(를) 놓을 자리를 ${areaPath(ar)} 바닥에서 누르세요`;$('#plBanner').hidden=false;renderMap()},40)}
 $('#plCancel').onclick=()=>{M.place=null;$('#plBanner').hidden=true;renderMap()};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&M.place){M.place=null;$('#plBanner').hidden=true;renderMap()}});
 function goItem(id){const it=S.items[id];if(!it)return;location.hash='map';setTimeout(()=>{const a=S.areas[it.area];openView(a?.type==='floor'?a.id:(M.tiles?.some(t=>t.a.id===a?.id)?a.id:a?.parent||null));M.focus=id;renderMap();
@@ -1704,7 +1706,7 @@ function kvOpen(k,zone){const nm=zone?(ZNAMES.find(z=>z[0]===k)||[k,k])[1]:KINDS
     <div style="max-width:320px;margin:10px auto 0" class="kv-card" aria-hidden="true">${zone?kvZonePreview(k):kvPreview(k)}</div>
     <h3 style="font-size:15px;margin:16px 0 4px">맵에 놓인 곳 (${L.length})</h3>
     ${L.length?`<ul class="kv-list">${L.sort((a,b)=>areaPath(a.area).localeCompare(areaPath(b.area))).map(it=>{const eq=it.equipId&&S.equip[it.equipId];return`<li><span><b>${esc(areaPath(it.area))}</b> <span class="muted">${esc(eq?eq.code+' · '+eq.name:(it.label||'장식 그림'))}</span></span><button data-kvgo="${esc(it.id)}">맵에서 보기</button></li>`}).join('')}</ul>`:'<p class="muted">아직 맵에 놓인 곳이 없습니다.</p>'}
-    ${!L.length?`<div class="kv-row"><button class="dang" data-kvx="hide">이 ${zone?'바닥 종류':'그림 종류'} 삭제</button><span class="hint">맵에 놓인 것이 없어 지울 수 있습니다. 나중에 되살릴 수 있습니다.</span></div>`:''}${!zone?`<h3 style="font-size:15px;margin:16px 0 4px">새로 놓기</h3><div class="kv-row"><label class="f" style="margin:0;flex:1">층·구역<select id="kvAr">${kvLeafOpts().map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join('')}</select></label><button class="pri" data-kvx="pick">맵에서 자리 골라 놓기</button><button data-kvx="add">가운데에 바로 놓기</button></div><p class="hint" style="margin:0">‘맵에서 자리 골라 놓기’를 누르면 그 층 맵이 열립니다. 놓고 싶은 자리를 누르면 바로 그곳에 놓입니다.</p>`:''}
+    ${!L.length?`<div class="kv-row"><button class="dang" data-kvx="hide">이 ${zone?'바닥 종류':'그림 종류'} 삭제</button><span class="hint">맵에 놓인 것이 없어 지울 수 있습니다. 나중에 되살릴 수 있습니다.</span></div>`:''}${true?`<h3 style="font-size:15px;margin:16px 0 4px">새로 놓기</h3><div class="kv-row"><label class="f" style="margin:0;flex:1">층·구역<select id="kvAr">${kvLeafOpts().map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join('')}</select></label><button class="pri" data-kvx="pick">맵에서 자리 골라 놓기</button><button data-kvx="add">가운데에 바로 놓기</button></div><p class="hint" style="margin:0">‘맵에서 자리 골라 놓기’를 누르면 그 층 맵이 열립니다. 놓고 싶은 자리를 누르면 바로 그곳에 놓입니다.</p>`:''}
     ${L.length?`<h3 style="font-size:15px;margin:16px 0 4px">한꺼번에 바꾸기</h3><p class="hint" style="margin:0">맵에 놓인 ${L.length}개를 모두 다른 ${zone?'바닥 종류':'그림'}으로 바꿉니다. 위치·방향·연결 설비는 그대로입니다.</p><div class="kv-row"><label class="f" style="margin:0;flex:1">바꿀 ${zone?'바닥 종류':'그림'}<select id="kvTo">${opts}</select></label><button data-kvx="swap">모두 바꾸기</button></div>`:''}`;
   $('#kvBody').dataset.k=k;$('#kvBody').dataset.z=zone?'1':'';if(!$('#kvDlg').open)$('#kvDlg').showModal()}
 $('#kindView').addEventListener('click',async e=>{const dl=e.target.closest('[data-kvdel],[data-kvdelz]'),bk=e.target.closest('[data-kvback]');
@@ -1719,8 +1721,8 @@ $('#kvDlg').addEventListener('click',async e=>{const b=e.target.closest('[data-k
   const x=b.dataset.kvx;if(x==='close'){$('#kvDlg').close();return}
   if(RO){toast(RO_MSG);return}
   if(x==='hide'){const nm=zone?(ZNAMES.find(z=>z[0]===k)||[k,k])[1]:KINDS[k][0];if(!confirm(`‘${nm}’을(를) 목록에서 지울까요? 나중에 되살릴 수 있습니다.`))return;try{await setHidden(k,zone,true);$('#kvDlg').close();toast(`‘${nm}’을(를) 지웠습니다.`);renderKinds()}catch(err){fail(err)}return}
-  if(x==='pick'){const ar=$('#kvAr').value;$('#kvDlg').close();startPlace(k,ar);return}
-  if(x==='add'){const ar=$('#kvAr').value,id=mid();try{await store.saveDoc('mapItems',{id,area:ar,x:.5,y:.5,kind:k,s:1,rot:0,label:KINDS[k][0],equipId:null});toast(`${areaPath(ar)} 가운데에 놓았습니다.`);$('#kvDlg').close();goItem(id)}catch(err){fail(err)}return}
+  if(x==='pick'){const ar=$('#kvAr').value;$('#kvDlg').close();startPlace(k,ar,zone);return}
+  if(x==='add'){const ar=$('#kvAr').value,id=mid();try{await store.saveDoc('mapItems',newPlaced(k,zone,ar,.5,.5,id));toast(`${plName(k,zone)}을(를) ${areaPath(ar)} 가운데에 놓았습니다.`);$('#kvDlg').close();goItem(id)}catch(err){fail(err)}return}
   if(x==='swap'){const to=$('#kvTo').value,{by,zb}=kvUse(),L=(zone?zb[k]:by[k])||[],tn=zone?(ZNAMES.find(z=>z[0]===to)||[to,to])[1]:KINDS[to][0];
     if(!confirm(`맵에 놓인 ${L.length}개를 모두 ‘${tn}’(으)로 바꿀까요?`))return;
     try{for(const it of L)await store.saveDoc('mapItems',zone?{...S.items[it.id],color:to}:{...S.items[it.id],kind:to,...(S.items[it.id].label===KINDS[k][0]?{label:tn}:{})});toast(`${L.length}개를 ‘${tn}’(으)로 바꿨습니다.`);kvOpen(to,zone);renderKinds()}catch(err){fail(err)}}});
