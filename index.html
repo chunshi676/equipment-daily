@@ -111,7 +111,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
 .tabs a{display:flex;align-items:center;min-height:48px;padding:0 20px;font-weight:800;color:var(--mute);text-decoration:none;border:2px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;margin-bottom:-2px}
 .tabs a[aria-current=page]{color:var(--ink);border-color:var(--ink);background:var(--bg)}
 </style>
-<nav class="tabs" aria-label="보기 전환"><a href="#map" id="tMap">공장 맵</a><a href="#list" id="tList">설비 목록</a></nav>
+<nav class="tabs" aria-label="보기 전환"><a href="#map" id="tMap">공장 맵</a><a href="#list" id="tList">설비 목록</a><a href="#kinds" id="tKinds">그림 종류</a></nav>
 
 <style>
 .mtool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
@@ -177,6 +177,33 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
   <p class="count" id="count"></p>
   <div id="list"></div>
 </section>
+
+<section id="kindView" aria-label="그림 종류" hidden style="margin-bottom:48px">
+  <div class="kv-head"><div><h2 style="margin:0 0 4px;font-size:22px">그림 종류</h2><p class="muted" id="kvSum" style="margin:0"></p></div>
+    <div class="kv-tools"><label class="f q" style="margin:0">검색<input id="kvQ" type="search" placeholder="그림 이름" autocomplete="off"></label>
+    <div class="seg" role="group" aria-label="보기"><button data-kvf="all" aria-pressed="true">전체</button><button data-kvf="used">맵에 쓰는 중</button><button data-kvf="unused">안 쓰는 그림</button></div></div></div>
+  <h3 class="kv-h3">설비·사물 그림</h3><div id="kvGrid" class="kv-grid"></div>
+  <h3 class="kv-h3">구역 바닥 종류</h3><div id="kvZone" class="kv-grid"></div>
+</section>
+<dialog id="kvDlg" aria-labelledby="kvTitle"><div id="kvBody" style="padding:20px 22px"></div></dialog>
+<style>
+.kv-head{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;margin-bottom:6px}
+.kv-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.kv-h3{font-size:16px;margin:22px 0 10px;color:var(--mute)}
+.kv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.kv-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 12px 12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;font:inherit;color:inherit}
+.kv-card:hover{border-color:var(--brand);box-shadow:0 4px 16px rgba(30,58,95,.10)}
+.kv-card svg{width:100%;height:132px;background:linear-gradient(#f3f5f8,#e8ecf1);border-radius:10px}
+.kv-card b{font-size:15px}.kv-card .cd{font-size:11.5px;color:var(--mute)}
+.kv-badges{display:flex;flex-wrap:wrap;gap:4px}.kv-badges span{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eef2f7;color:#334155}
+.kv-badges span.on{background:#dbeafe;color:#1e40af}.kv-badges span.zero{background:#f1f5f9;color:#94a3b8}
+.kv-list{list-style:none;margin:8px 0;padding:0;max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.kv-list li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--line)}.kv-list li:last-child{border-bottom:0}
+.kv-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:10px 0}
+#kindView .a,#kvDlg .a{fill:var(--s1)}#kindView .b,#kvDlg .b{fill:var(--s2)}#kindView .c,#kvDlg .c{fill:var(--s3)}#kindView .g,#kvDlg .g{fill:var(--glass)}#kindView .w,#kvDlg .w{fill:light-dark(#fbfcfc,#7d8a91)}#kindView .r,#kvDlg .r{fill:#d8453b}#kindView .y,#kvDlg .y{fill:#f0b429}
+#kindView .k *,#kvDlg .k *{stroke:#3b4a5e;stroke-width:.85;stroke-linejoin:round}#kindView .k .l,#kvDlg .k .l{fill:none}
+#kindView svg text,#kvDlg svg text{font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+</style>
 </main>
 
 <style>
@@ -571,7 +598,7 @@ const recOf=id=>S.recs[recId(id,S.date)]||null;
 const lastWorker=()=>{try{return localStorage.getItem('eq-daily:worker')||''}catch(e){return''}};
 const chems=()=>{const o=new Set();for(const r of Object.values(S.recs))if(r.chemical)o.add(r.chemical);return[...o].sort((a,b)=>a.localeCompare(b,'ko'))};
 const workers=()=>{const o=new Set();for(const r of Object.values(S.recs))if(r.worker)o.add(r.worker);const l=lastWorker();if(l)o.add(l);return[...o].sort((a,b)=>a.localeCompare(b,'ko'))};
-function render(){renderMain();renderMap()}
+function render(){renderMain();renderMap();if(S.view==='kinds')renderKinds()}
 function renderMain(){
   $('#date').value=S.date;$('#dlabel').textContent=fmtDate(S.date)+(S.date===today()?' · 오늘':'');
   const allG=Object.values(S.equip);renderGrpSeg(allG);
@@ -1497,7 +1524,7 @@ function panel(){
     <label class="f">그림 종류<select id="pKind2">${kindOpts(it.kind)}</select></label>
     ${it.kind==='zone'?`<label class="f">구역 이름<input id="pLabel" value="${esc(it.label)}" maxlength="24"></label><div class="row"><label class="f">폭 (%)<input id="pWf" type="number" min="3" max="100" value="${Math.round((it.wf||.2)*100)}"></label><label class="f">깊이 (%)<input id="pDf" type="number" min="3" max="100" value="${Math.round((it.df||.2)*100)}"></label></div>
     ${(()=>{const n=inZone(it).length;return n?`<h5>구역 안 그림 ${n}개 함께 옮기기 (평면도 기준)</h5><div class="row"><button data-p="zmv" data-d="0,-1" aria-label="위로">↑ 위</button><button data-p="zmv" data-d="0,1" aria-label="아래로">↓ 아래</button><button data-p="zmv" data-d="-1,0" aria-label="왼쪽으로">← 왼쪽</button><button data-p="zmv" data-d="1,0" aria-label="오른쪽으로">→ 오른쪽</button></div><label class="chk" style="margin:6px 0 10px"><input type="checkbox" id="pZwith" ${M.zoneWith!==false?'checked':''}>구역 표시도 함께 옮기기</label>`:''})()}
-    <label class="f">바닥 색<select id="pColor">${[['pink','연분홍'],['gray','회색'],['blue','연파랑'],['yellow','노랑'],['pallet','초록 팔레트'],['pallet1','초록 팔레트 1개'],['pc','PC 테이블'],['desk','테이블만 (수납함)'],['cyl','실린더+배관'],['cylk','실린더만'],['cylh','눕힌 실린더'],['rxn','반응기+상부 배관'],['wash','세척실'],['plain','바닥 표시만'],['cr','컨트롤룸'],['booth','격리 부스 (투명 칸막이)'],['drums','팔레트 위 드럼'],['none','점선만']].map(([v,t])=>`<option value="${v}"${(it.color||'gray')===v?' selected':''}>${t}</option>`).join('')}</select></label>${it.color==='booth'?`<label class="f">부스 출입문 위치<select id="pDoor">${[['L','왼쪽 벽'],['R','오른쪽 벽'],['T','위쪽 벽'],['B','아래쪽 벽'],['N','문 없음']].map(([v,t])=>`<option value="${v}"${(it.door||'L')===v?' selected':''}>${t}</option>`).join('')}</select></label>`:''}`:`
+    <label class="f">바닥 색<select id="pColor">${ZNAMES.map(([v,t])=>`<option value="${v}"${(it.color||'gray')===v?' selected':''}>${t}</option>`).join('')}</select></label>${it.color==='booth'?`<label class="f">부스 출입문 위치<select id="pDoor">${[['L','왼쪽 벽'],['R','오른쪽 벽'],['T','위쪽 벽'],['B','아래쪽 벽'],['N','문 없음']].map(([v,t])=>`<option value="${v}"${(it.door||'L')===v?' selected':''}>${t}</option>`).join('')}</select></label>`:''}`:`
     ${it.kind==='zone'?`<div class="row"><button data-p="rot90" data-d="90" title="키보드 R">⟳ 90° 돌리기</button></div>`:''}
     ${it.kind!=='zone'?`<div class="row"><label class="f">방향<select id="pRot">${[0,45,90,135,180,225,270,315].map(v=>`<option value="${v}"${(it.rot||0)==v?' selected':''}>${v?v+'° 돌림':'기본'}</option>`).join('')}</select></label></div><div class="row"><button data-p="rot90" data-d="-90" title="Shift+R">⟲ 90°</button><button data-p="rot90" data-d="90" title="키보드 R">⟳ 90°</button><button data-p="rot90" data-d="-45" title="Shift+E">⟲ 45°</button><button data-p="rot90" data-d="45" title="키보드 E">⟳ 45°</button></div>`:''}
     ${/^(ltable|lrack)/.test(it.kind)?`<div class="row"><label class="f">${it.kind==='lrack'?'렉 길이':'테이블 길이'}<select id="pLen">${[[90,'아주 짧게'],[120,'짧게'],[160,'보통'],[220,'길게'],[300,'아주 길게']].map(([v,t])=>`<option value="${v}"${(it.L||160)==v?' selected':''}>${t}</option>`).join('')}</select></label>${it.kind==='lrack'?`<label class="f">압력용기<select id="pVs"><option value="1"${it.vs!==false?' selected':''}>보관 중</option><option value="0"${it.vs===false?' selected':''}>비어 있음</option></select></label>`:''}${it.kind==='ltable'?`<label class="f">수납함<select id="pNb">${[0,1,2,3,4].map(v=>`<option value="${v}"${(it.nb??3)==v?' selected':''}>${v}개</option>`).join('')}</select></label>`:''}</div>`:''}
@@ -1627,10 +1654,55 @@ $('#mp').addEventListener('change',async e=>{const sel=M.sel,t=e.target;if(!sel)
   renderMap()});
 
 /* 보기 전환 */
-function route(){S.view=location.hash==='#list'?'list':'map';$('#mapView').hidden=S.view!=='map';$('#listView').hidden=S.view!=='list';
+function route(){S.view=location.hash==='#list'?'list':location.hash==='#kinds'?'kinds':'map';$('#mapView').hidden=S.view!=='map';$('#listView').hidden=S.view!=='list';$('#kindView').hidden=S.view!=='kinds';$('#tKinds').setAttribute('aria-current',S.view==='kinds'?'page':'false');if(S.view==='kinds')renderKinds();
   $('#tMap').setAttribute('aria-current',S.view==='map'?'page':'false');$('#tList').setAttribute('aria-current',S.view==='list'?'page':'false');
   if(S.view==='map'){const first=!M.zoom;renderMap();if(first)center()}}
 addEventListener('hashchange',route);
+/* ===== 그림 종류 페이지 ===== */
+const ZNAMES=[['pink','연분홍'],['gray','회색'],['blue','연파랑'],['yellow','노랑'],['pallet','초록 팔레트'],['pallet1','초록 팔레트 1개'],['pc','PC 테이블'],['desk','테이블만 (수납함)'],['cyl','실린더+배관'],['cylk','실린더만'],['cylh','눕힌 실린더'],['rxn','반응기+상부 배관'],['wash','세척실'],['plain','바닥 표시만'],['cr','컨트롤룸'],['booth','격리 부스 (투명 칸막이)'],['drums','팔레트 위 드럼'],['none','점선만']];
+let KVF='all';
+function kvDefs(){const G=(id,a,b,c,d)=>`<linearGradient id="${id}"><stop offset="0" stop-color="${a}"/><stop offset=".28" stop-color="${b}"/><stop offset=".72" stop-color="${c}"/><stop offset="1" stop-color="${d}"/></linearGradient>`;
+  return`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${G('gTeal','#4fb5c8','#8fdbe7','#2b8fa3','#1b6273')}${G('gSteel','#c9d3d9','#f4f7f8','#a5b2bb','#7a8892')}${G('gNavy','#45597a','#6f87ab','#2c3d58','#1c2840')}${G('gWhite','#e7ecef','#ffffff','#cfd6db','#aab4bb')}${G('gRed','#c8382e','#ef7569','#b92e24','#8d1f17')}</defs></svg>`}
+const kvPrevCache={};
+function kvPreview(k){if(kvPrevCache[k])return kvPrevCache[k];const K=KINDS[k];let g='';try{g=drawKind(K,{id:'pv',kind:k,s:1,rot:0})}catch(e){g=''}
+  const top=K[1]||60,fw=K[2]||40,sc=Math.min(1.25,110/(top+40),180/(fw*3.2+40));
+  return kvPrevCache[k]=`<svg viewBox="-110 -125 220 150" aria-hidden="true"><ellipse cx="${f(fw*.3)}" cy="6" rx="${f(fw*1.3*sc)}" ry="${f(fw*.5*sc)}" fill="#14202c" opacity=".12"/><g transform="translate(0 6) scale(${f(sc)})"><g class="k">${g}</g></g></svg>`}
+function kvZonePreview(c){const W2=62,D2=42;let g='';
+  if(c==='pc'||c==='desk')g=deskRot(W2*.6,D2*.9,{color:c});else if(c==='pallet'||c==='pallet1')g=pallets(W2,D2,c==='pallet1',false);else if(ZFX[c])g=ZFX[c](W2,D2,{color:c,n:2});
+  const z=ZC[c]||ZC.gray,poly=pts([[-W2,-D2,0],[W2,-D2,0],[W2,D2,0],[-W2,D2,0]]);
+  return`<svg viewBox="-110 -110 220 150" aria-hidden="true"><g transform="translate(0 10)"><polygon points="${poly}" fill="${ZFX[c]||/^pallet|pc|desk/.test(c)?'rgba(100,116,139,.12)':z[0]}" stroke="${c==='none'?'#64748b':z[1]}" stroke-width="1.5"${c==='none'?' stroke-dasharray="6 4"':''}/><g class="k">${g}</g>${c==='booth'?boothWalls(W2,D2,true,{door:'L'}):''}</g></svg>`}
+function kvUse(){const by={},zb={};for(const it of Object.values(S.items)){if(it.kind==='zone'){(zb[it.color||'gray']??=[]).push(it)}else (by[it.kind]??=[]).push(it)}return{by,zb}}
+function renderKinds(){if(S.view!=='kinds')return;const{by,zb}=kvUse(),q=($('#kvQ').value||'').trim().toLowerCase();
+  const all=Object.entries(KINDS).filter(([k])=>k[0]!=='_'&&k!=='zone');const used=all.filter(([k])=>by[k]?.length).length,tot=Object.values(by).reduce((a,l)=>a+l.length,0);
+  $('#kvSum').textContent=`그림 ${all.length}종 · 맵에 놓인 그림 ${tot}개 (${used}종 사용 중) · 구역 ${Object.values(zb).reduce((a,l)=>a+l.length,0)}개`;
+  const ok=(name,n)=>(!q||name.toLowerCase().includes(q))&&(KVF==='all'||(KVF==='used'?n>0:n===0));
+  $('#kvGrid').innerHTML=kvDefs()+all.filter(([k,K])=>ok(K[0]+' '+k,by[k]?.length||0)).map(([k,K])=>{const L=by[k]||[],ne=L.filter(i=>i.equipId&&S.equip[i.equipId]).length,fl=[...new Set(L.map(i=>areaPath(i.area)))];
+    return`<button class="kv-card" data-kv="${esc(k)}" aria-label="${esc(K[0])} 자세히">${kvPreview(k)}<b>${esc(K[0])}</b><span class="cd">${esc(k)}</span><span class="kv-badges"><span class="${L.length?'on':'zero'}">맵에 ${L.length}개</span>${ne?`<span>설비 연결 ${ne}</span>`:''}${fl.slice(0,2).map(x=>`<span>${esc(x.replace(/^.*› /,''))}</span>`).join('')}${fl.length>2?`<span>+${fl.length-2}</span>`:''}</span></button>`}).join('')||'<p class="muted">맞는 그림이 없습니다.</p>';
+  $('#kvZone').innerHTML=ZNAMES.filter(([c,n])=>ok(n+' '+c,zb[c]?.length||0)).map(([c,n])=>{const L=zb[c]||[];return`<button class="kv-card" data-kvz="${esc(c)}" aria-label="${esc(n)} 자세히">${kvZonePreview(c)}<b>${esc(n)}</b><span class="cd">${esc(c)}</span><span class="kv-badges"><span class="${L.length?'on':'zero'}">구역 ${L.length}개</span></span></button>`}).join('')}
+function goItem(id){const it=S.items[id];if(!it)return;location.hash='map';setTimeout(()=>{const a=S.areas[it.area];openView(a?.type==='floor'?a.id:(M.tiles?.some(t=>t.a.id===a?.id)?a.id:a?.parent||null));M.focus=id;renderMap();
+  setTimeout(()=>{$('#map').querySelector(`[data-it="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center',inline:'center',behavior:'smooth'})},80)},30)}
+function kvLeafOpts(){const out=[];const walk=(pid,pre)=>{for(const a of kids(pid)){const nm=(pre?pre+' › ':'')+a.name;if(isLeaf(a))out.push([a.id,nm]);else walk(a.id,nm)}};walk(null,'');return out}
+function kvOpen(k,zone){const nm=zone?(ZNAMES.find(z=>z[0]===k)||[k,k])[1]:KINDS[k][0],{by,zb}=kvUse(),L=(zone?zb[k]:by[k])||[];
+  const opts=zone?ZNAMES.filter(z=>z[0]!==k).map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join(''):Object.entries(KINDS).filter(([x])=>x[0]!=='_'&&x!=='zone'&&x!==k).map(([v,o])=>`<option value="${v}">${esc(o[0])}</option>`).join('');
+  $('#kvBody').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h2 id="kvTitle" style="margin:0">${esc(nm)}</h2><p class="muted" style="margin:4px 0 0">${zone?'구역 바닥 종류':'그림 종류'} · ${esc(k)} · 맵에 ${L.length}개</p></div><button data-kvx="close" aria-label="닫기">✕</button></div>
+    <div style="max-width:320px;margin:10px auto 0" class="kv-card" aria-hidden="true">${zone?kvZonePreview(k):kvPreview(k)}</div>
+    <h3 style="font-size:15px;margin:16px 0 4px">맵에 놓인 곳 (${L.length})</h3>
+    ${L.length?`<ul class="kv-list">${L.sort((a,b)=>areaPath(a.area).localeCompare(areaPath(b.area))).map(it=>{const eq=it.equipId&&S.equip[it.equipId];return`<li><span><b>${esc(areaPath(it.area))}</b> <span class="muted">${esc(eq?eq.code+' · '+eq.name:(it.label||'장식 그림'))}</span></span><button data-kvgo="${esc(it.id)}">맵에서 보기</button></li>`}).join('')}</ul>`:'<p class="muted">아직 맵에 놓인 곳이 없습니다.</p>'}
+    ${!zone?`<h3 style="font-size:15px;margin:16px 0 4px">새로 놓기</h3><div class="kv-row"><label class="f" style="margin:0;flex:1">층·구역<select id="kvAr">${kvLeafOpts().map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join('')}</select></label><button class="pri" data-kvx="add">이 층 가운데에 놓기</button></div>`:''}
+    ${L.length?`<h3 style="font-size:15px;margin:16px 0 4px">한꺼번에 바꾸기</h3><p class="hint" style="margin:0">맵에 놓인 ${L.length}개를 모두 다른 ${zone?'바닥 종류':'그림'}으로 바꿉니다. 위치·방향·연결 설비는 그대로입니다.</p><div class="kv-row"><label class="f" style="margin:0;flex:1">바꿀 ${zone?'바닥 종류':'그림'}<select id="kvTo">${opts}</select></label><button data-kvx="swap">모두 바꾸기</button></div>`:''}`;
+  $('#kvBody').dataset.k=k;$('#kvBody').dataset.z=zone?'1':'';if(!$('#kvDlg').open)$('#kvDlg').showModal()}
+$('#kindView').addEventListener('click',e=>{const c=e.target.closest('[data-kv]'),z=e.target.closest('[data-kvz]'),fb=e.target.closest('[data-kvf]');
+  if(c)kvOpen(c.dataset.kv,false);else if(z)kvOpen(z.dataset.kvz,true);else if(fb){KVF=fb.dataset.kvf;document.querySelectorAll('[data-kvf]').forEach(b=>b.setAttribute('aria-pressed',b===fb));renderKinds()}});
+$('#kvQ').addEventListener('input',()=>renderKinds());
+$('#kvDlg').addEventListener('click',async e=>{const b=e.target.closest('[data-kvx],[data-kvgo]');if(e.target===$('#kvDlg')){$('#kvDlg').close();return}if(!b)return;const k=$('#kvBody').dataset.k,zone=!!$('#kvBody').dataset.z;
+  if(b.dataset.kvgo){$('#kvDlg').close();goItem(b.dataset.kvgo);return}
+  const x=b.dataset.kvx;if(x==='close'){$('#kvDlg').close();return}
+  if(RO){toast(RO_MSG);return}
+  if(x==='add'){const ar=$('#kvAr').value,id=mid();try{await store.saveDoc('mapItems',{id,area:ar,x:.5,y:.5,kind:k,s:1,rot:0,label:KINDS[k][0],equipId:null});toast(`${areaPath(ar)} 가운데에 놓았습니다.`);$('#kvDlg').close();goItem(id)}catch(err){fail(err)}return}
+  if(x==='swap'){const to=$('#kvTo').value,{by,zb}=kvUse(),L=(zone?zb[k]:by[k])||[],tn=zone?(ZNAMES.find(z=>z[0]===to)||[to,to])[1]:KINDS[to][0];
+    if(!confirm(`맵에 놓인 ${L.length}개를 모두 ‘${tn}’(으)로 바꿀까요?`))return;
+    try{for(const it of L)await store.saveDoc('mapItems',zone?{...S.items[it.id],color:to}:{...S.items[it.id],kind:to,...(S.items[it.id].label===KINDS[k][0]?{label:tn}:{})});toast(`${L.length}개를 ‘${tn}’(으)로 바꿨습니다.`);kvOpen(to,zone);renderKinds()}catch(err){fail(err)}}});
+
 $('#mEdit').onclick=()=>{M.edit=!M.edit;M.conn=null;$('#mEdit').setAttribute('aria-pressed',M.edit);$('#mEdit').classList.toggle('on',M.edit);$('#mEdit').textContent=M.edit?'✓ 편집 끝내기':'✎ 맵 편집';renderMap()};
 
 /* 설비에 마우스를 올리면 말풍선 */
