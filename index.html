@@ -1048,10 +1048,27 @@ const ZFX={
   wash:(W2,D2)=>washRoom(W2,D2),
   plain:(W2,D2)=>zoneFloor(W2,D2,'rgba(100,116,139,.10)'),
   cr:(W2,D2)=>crRoom(W2,D2),
-  drums:(W2,D2)=>drumPallets(W2,D2)};
+  drums:(W2,D2)=>drumPallets(W2,D2),
+  booth:(W2,D2,it)=>boothWalls(W2,D2,false,it)};
 function drumPallets(W2,D2){const pw=40,pd=40,g=8,nx=Math.max(1,Math.floor((W2*2+g)/(pw+g))),ny=Math.max(1,Math.floor((D2*2+g)/(pd+g))),ox=-(nx*(pw+g)-g)/2,oy=-(ny*(pd+g)-g)/2,L=[];
   for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)L.push([ox+i*(pw+g),oy+j*(pd+g)]);L.sort((a,b)=>depth(a[0]+pw/2,a[1]+pd/2)-depth(b[0]+pw/2,b[1]+pd/2));
   return L.map(([x,y])=>{let o=box(x,y,.5,pw,pd,7,PAL);for(const[dx,dy]of[[10,10],[30,10],[10,30],[30,30]].sort((a,b)=>depth(...a)-depth(...b)))o+=vcyl(x+dx,y+dy,8.5,7,36,'drum')+vcyl(x+dx+3,y+dy-3,1.6,36,38,'dark');return o}).join('')}
+/* 격리 부스: 투명 칸막이 벽. 먼 벽은 구역(바닥)과 함께, 가까운 벽은 설비 위에 겹쳐 그림 → 안의 설비가 비쳐 보임 */
+function boothWalls(W2,D2,near,it){const H=78,t=2.5,dg=Math.min(30,Math.max(W2,D2)*.35),dside=it?.door||'L',FR=['','#cbd5e1','#94a3b8','#64748b'],PN=['','rgba(241,245,249,.92)','rgba(226,232,240,.92)','rgba(203,213,225,.92)'],GL=['','rgba(224,242,254,.30)','rgba(186,230,253,.30)','rgba(125,211,252,.30)'];
+  const walls=[];const add=(x,y,w,d,ax)=>walls.push({x,y,w,d,ax});
+  /* 위·아래(y) 벽, 좌·우(x) 벽 — 문 쪽 벽은 가운데를 비움 */
+  const seg=(side)=>{if(side==='T'||side==='B'){const y=side==='T'?-D2:D2-t;if(dside===side){add(-W2,y,W2-dg/2,t,'x');add(dg/2,y,W2-dg/2,t,'x')}else add(-W2,y,W2*2,t,'x')}
+    else{const x=side==='L'?-W2:W2-t;if(dside===side){add(x,-D2,t,D2-dg/2,'y');add(x,dg/2,t,D2-dg/2,'y')}else add(x,-D2,t,D2*2,'y')}};
+  ['T','B','L','R'].forEach(seg);
+  const dc=depth(0,0),far=w=>depth(w.x+w.w/2,w.y+w.d/2)<dc;
+  const one=w=>{let o=box(w.x,w.y,0,w.w,w.d,H*.32,PN)+box(w.x,w.y,H*.32,w.w,w.d,H*.68-3,GL)+box(w.x,w.y,H-3,w.w,w.d,3,FR)+box(w.x,w.y,H*.32-1.5,w.w,w.d,2,FR);
+    /* 세로 기둥(프레임) */
+    const L=w.ax==='x'?w.w:w.d,n=Math.max(1,Math.round(L/40));for(let k=0;k<=n;k++){const tx=w.ax==='x'?w.x+Math.min(L-t,k*L/n):w.x,ty=w.ax==='y'?w.y+Math.min(L-t,k*L/n):w.y;o+=box(tx,ty,0,t,t,H,FR)}return o};
+  if(near==='list'){const out=[];for(const w of walls.filter(w=>!far(w))){const Lw=w.ax==='x'?w.w:w.d,n=Math.max(1,Math.round(Lw/40));for(let k=0;k<n;k++){const a0=k*Lw/n,a1=(k+1)*Lw/n,sw=w.ax==='x'?{x:w.x+a0,y:w.y,w:a1-a0,d:w.d,ax:'x'}:{x:w.x,y:w.y+a0,w:w.w,d:a1-a0,ax:'y'};out.push({cx:sw.x+sw.w/2,cy:sw.y+sw.d/2,svg:one(sw)})}}return out}
+  const L=walls.filter(w=>near?!far(w):far(w)).sort((a,b)=>depth(a.x+a.w/2,a.y+a.d/2)-depth(b.x+b.w/2,b.y+b.d/2));
+  let h=near?'':zoneFloor(W2,D2,'rgba(224,231,255,.35)');for(const w of L)h+=one(w);
+  if(!near&&it?.label){}
+  return h}
 function crRoom(W2,D2){const H=40,t=3,WM=['','#f8fafc','#e2e8f0','#cbd5e1'],GL=['','rgba(224,242,254,.45)','rgba(186,230,253,.45)','rgba(125,211,252,.45)'],dg=Math.min(26,D2*.5);
   let h=zoneFloor(W2,D2,'rgba(219,234,254,.55)');const cx=0,cy=0,parts=[];
   const W=(x,y,w,d,far)=>parts.push([depth(x+w/2,y+d/2),far,(x0,y0)=>box(x,y,0,w,d,H,far?WM:GL)+(far?'':box(x,y,H-3,w,d,3,['','#94a3b8','#64748b','#475569'])+box(x,y,0,w,d,6,['','#94a3b8','#64748b','#475569']))]);
@@ -1204,6 +1221,7 @@ function contents(ids){
   }
   const W0=workerSpots(),dr=its.filter(o=>o.it.kind!=='zone').map(o=>({d:depth(o.l.x,o.l.y),svg:drawItem(o.it,o.l)}));
   const WI=workerInfo();
+  for(const o of its.filter(o=>o.it.kind==='zone'&&o.it.color==='booth')){const r=M.lay[o.it.area],W2=(o.it.wf||.2)*r.pw/2,D2=(o.it.df||.2)*r.pd/2,[px,py]=P(o.l.x,o.l.y,0);for(const sg of boothWalls(W2,D2,'list',o.it))dr.push({d:depth(o.l.x+sg.cx,o.l.y+sg.cy)+.5,svg:`<g transform="translate(${f(px)} ${f(py)})" pointer-events="none">${sg.svg}</g>`})}
   for(const o of its){const k=KINDS[o.it.kind]||KINDS.machine,names=W0[o.it.id],bd=WI.badges[o.it.id];
     if(bd){const[px,py]=P(o.l.x,o.l.y,0),top=k[1]*(o.it.s||1),t='⛑ '+bd.join(', '),w=tw(t)*.85+16;dr.push({d:depth(o.l.x,o.l.y)+.01,svg:`<g pointer-events="none" transform="translate(${f(px)} ${f(py-top-40)})"><rect x="${f(-w/2)}" y="-11" width="${f(w)}" height="20" rx="10" fill="#1e3a5f" stroke="#fff" stroke-width="1.5"/><text x="0" y="3.5" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">${esc(t)}</text></g>`})}
     if(!names)continue;const off=k[2]*(o.it.s||1)+20;
@@ -1479,7 +1497,7 @@ function panel(){
     <label class="f">그림 종류<select id="pKind2">${kindOpts(it.kind)}</select></label>
     ${it.kind==='zone'?`<label class="f">구역 이름<input id="pLabel" value="${esc(it.label)}" maxlength="24"></label><div class="row"><label class="f">폭 (%)<input id="pWf" type="number" min="3" max="100" value="${Math.round((it.wf||.2)*100)}"></label><label class="f">깊이 (%)<input id="pDf" type="number" min="3" max="100" value="${Math.round((it.df||.2)*100)}"></label></div>
     ${(()=>{const n=inZone(it).length;return n?`<h5>구역 안 그림 ${n}개 함께 옮기기 (평면도 기준)</h5><div class="row"><button data-p="zmv" data-d="0,-1" aria-label="위로">↑ 위</button><button data-p="zmv" data-d="0,1" aria-label="아래로">↓ 아래</button><button data-p="zmv" data-d="-1,0" aria-label="왼쪽으로">← 왼쪽</button><button data-p="zmv" data-d="1,0" aria-label="오른쪽으로">→ 오른쪽</button></div><label class="chk" style="margin:6px 0 10px"><input type="checkbox" id="pZwith" ${M.zoneWith!==false?'checked':''}>구역 표시도 함께 옮기기</label>`:''})()}
-    <label class="f">바닥 색<select id="pColor">${[['pink','연분홍'],['gray','회색'],['blue','연파랑'],['yellow','노랑'],['pallet','초록 팔레트'],['pallet1','초록 팔레트 1개'],['pc','PC 테이블'],['desk','테이블만 (수납함)'],['cyl','실린더+배관'],['cylk','실린더만'],['cylh','눕힌 실린더'],['rxn','반응기+상부 배관'],['wash','세척실'],['plain','바닥 표시만'],['cr','컨트롤룸'],['drums','팔레트 위 드럼'],['none','점선만']].map(([v,t])=>`<option value="${v}"${(it.color||'gray')===v?' selected':''}>${t}</option>`).join('')}</select></label>`:`
+    <label class="f">바닥 색<select id="pColor">${[['pink','연분홍'],['gray','회색'],['blue','연파랑'],['yellow','노랑'],['pallet','초록 팔레트'],['pallet1','초록 팔레트 1개'],['pc','PC 테이블'],['desk','테이블만 (수납함)'],['cyl','실린더+배관'],['cylk','실린더만'],['cylh','눕힌 실린더'],['rxn','반응기+상부 배관'],['wash','세척실'],['plain','바닥 표시만'],['cr','컨트롤룸'],['booth','격리 부스 (투명 칸막이)'],['drums','팔레트 위 드럼'],['none','점선만']].map(([v,t])=>`<option value="${v}"${(it.color||'gray')===v?' selected':''}>${t}</option>`).join('')}</select></label>`:`
     ${it.kind==='zone'?`<div class="row"><button data-p="rot90" data-d="90" title="키보드 R">⟳ 90° 돌리기</button></div>`:''}
     ${it.kind!=='zone'?`<div class="row"><label class="f">방향<select id="pRot">${[0,45,90,135,180,225,270,315].map(v=>`<option value="${v}"${(it.rot||0)==v?' selected':''}>${v?v+'° 돌림':'기본'}</option>`).join('')}</select></label></div><div class="row"><button data-p="rot90" data-d="-90" title="Shift+R">⟲ 90°</button><button data-p="rot90" data-d="90" title="키보드 R">⟳ 90°</button><button data-p="rot90" data-d="-45" title="Shift+E">⟲ 45°</button><button data-p="rot90" data-d="45" title="키보드 E">⟳ 45°</button></div>`:''}
     ${/^(ltable|lrack)/.test(it.kind)?`<div class="row"><label class="f">${it.kind==='lrack'?'렉 길이':'테이블 길이'}<select id="pLen">${[[90,'아주 짧게'],[120,'짧게'],[160,'보통'],[220,'길게'],[300,'아주 길게']].map(([v,t])=>`<option value="${v}"${(it.L||160)==v?' selected':''}>${t}</option>`).join('')}</select></label>${it.kind==='lrack'?`<label class="f">압력용기<select id="pVs"><option value="1"${it.vs!==false?' selected':''}>보관 중</option><option value="0"${it.vs===false?' selected':''}>비어 있음</option></select></label>`:''}${it.kind==='ltable'?`<label class="f">수납함<select id="pNb">${[0,1,2,3,4].map(v=>`<option value="${v}"${(it.nb??3)==v?' selected':''}>${v}개</option>`).join('')}</select></label>`:''}</div>`:''}
