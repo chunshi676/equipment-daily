@@ -1007,7 +1007,7 @@ function floorFx(pw,pd){const hw=pw/2,hd=pd/2,poly=a=>pts(a.map(([x,y])=>[x,y,0]
 function grid(pw,pd,step){let d='';for(let x=-pw/2+step;x<pw/2-1;x+=step)d+='M'+P(x,-pd/2,0).map(f).join(' ')+'L'+P(x,pd/2,0).map(f).join(' ');for(let y=-pd/2+step;y<pd/2-1;y+=step)d+='M'+P(-pw/2,y,0).map(f).join(' ')+'L'+P(pw/2,y,0).map(f).join(' ');return`<path d="${d}" fill="none" stroke="var(--grid)" stroke-width="1" pointer-events="none"/>`}
 const refineBody=()=>KINDS._refine[3]();
 function drawKind(k,it){const co=CO,si=SI,r=(TH+(it.rot||0))*Math.PI/180;CO=Math.cos(r);SI=Math.sin(r);try{return k[3](it)}finally{CO=co;SI=si}}
-function drawItem(it,l){const k=KINDS[it.kind]||KINDS.machine,sc=it.s||1,st=itemStatus(it),eq=st&&S.equip[it.equipId],top=k[1]*sc,fw=k[2]*sc,sel=M.sel,si=sel?.t==='it'&&sel.id===it.id,cn=M.conn===it.id,[px,py]=P(l.x,l.y,0);
+function drawItem(it,l){const k=KINDS[it.kind]||KINDS.machine,sc=it.s||1,st=itemStatus(it),eq=st&&S.equip[it.equipId],top=k[1]*sc,fw=k[2]*sc,sel=M.sel,si=sel?.t==='it'&&sel.id===it.id||!!M.multi?.has(it.id),cn=M.conn===it.id,[px,py]=P(l.x,l.y,0);
   let lamp='',halo='';
   if(st==='run'){halo=`<ellipse class="halo" cx="0" cy="${f(-top*.45)}" rx="${f(fw*1.9)}" ry="${f(top*.7)}" fill="url(#glow)"/>`;lamp=`<circle cx="0" cy="${f(-top-14)}" r="16" fill="url(#glow)"/><circle cx="0" cy="${f(-top-14)}" r="5.5" fill="#ffd23f" stroke="#b78900" stroke-width="1.5"/>`}
   else if(st==='stop')lamp=`<circle cx="0" cy="${f(-top-14)}" r="5.5" fill="#64748b" stroke="#334155" stroke-width="1.5"/>`;
@@ -1164,7 +1164,7 @@ function pcDesk(W2,D2,bare){const m=5,x0=-W2+17,x1=W2-17,y0=-D2+m,y1=D2-m,L=y1-y
     const fx=SI>=0?bx+bw:bx;let d='';if(Math.abs(SI)>.15){for(const z of[zt+3.3,zt+6.6])d+='M'+P(fx,by,z).map(f).join(' ')+'L'+P(fx,by+bd,z).map(f).join(' ');for(const z of[zt+1.6,zt+5,zt+8.3]){const[a2,b2]=P(fx,by+bd/2,z);d+=`M${f(a2-2.5)} ${f(b2)}h5`}}
     o+=`<path d="${d}" fill="none" stroke="#8a5a14" stroke-width="1"/>`;parts.push([depth(bx+7,by+5),o])}
   return parts.sort((a,b)=>a[0]-b[0]).map(p=>p[1]).join('')}
-function drawZone(it,l,r){const W2=(it.wf||.2)*r.pw/2,D2=(it.df||.2)*r.pd/2,c=ZC[it.color]||ZC.gray,[px,py]=P(l.x,l.y,0),si=M.sel?.t==='it'&&M.sel.id===it.id||M.conn===it.id;
+function drawZone(it,l,r){const W2=(it.wf||.2)*r.pw/2,D2=(it.df||.2)*r.pd/2,c=ZC[it.color]||ZC.gray,[px,py]=P(l.x,l.y,0),si=M.sel?.t==='it'&&M.sel.id===it.id||M.conn===it.id||!!M.multi?.has(it.id);
   const poly=[[-W2,-D2],[W2,-D2],[W2,D2],[-W2,D2]].map(([x,y])=>{const q=P(x,y,.5);return f(q[0])+','+f(q[1])}).join(' ');
   const fs=Math.max(11,Math.min(22,W2*2/Math.max(4,[...(it.label||'')].length)*1.1));
   const pal=it.color==='pallet'||it.color==='pallet1'||ZFX[it.color],pc=it.color==='pc'||it.color==='desk';
@@ -1393,10 +1393,12 @@ svg.addEventListener('pointerdown',e=>{
     if(e.pointerType!=='mouse'&&!M.view){const w=toWorld(e),t=M.tiles.find(t=>{const r=M.lay[t.a.id];return r&&w.x>=r.x&&w.x<=r.x+r.w&&w.y>=r.y&&w.y<=r.y+r.h});if(t){openView(M.lay[t.a.id]?.fid||t.a.id);return}}
     if(e.pointerType==='mouse'&&e.button===0){rot={x:e.clientX,t:TH};svg.setPointerCapture?.(e.pointerId);svg.style.cursor='grabbing';e.preventDefault()}return}
   const sg=e.target.closest('[data-stair]');if(sg&&!g){const aid=sg.dataset.stair,r=M.lay[aid];if(r){const w=toWorld(e);dr={stair:aid,g:sg,sx:w.x,sy:w.y,moved:false};sg.setPointerCapture?.(e.pointerId);e.preventDefault();return}}
+  if(g&&!M.conn&&(e.shiftKey||e.ctrlKey||e.metaKey)){const id=g.dataset.it,m=new Set(M.multi||[]);if(!m.size&&M.sel?.t==='it'&&M.sel.id!==id)m.add(M.sel.id);if(m.has(id))m.delete(id);else m.add(id);M.multi=m.size?m:null;M.sel=m.size?{t:'it',id:[...m][m.size-1]}:null;renderMap();e.preventDefault();return}
   if(g){const id=g.dataset.it;
     if(M.conn){if(M.conn!==id){const dup=Object.values(S.pipes).some(p=>(p.a===M.conn&&p.b===id)||(p.a===id&&p.b===M.conn));if(dup)toast('이미 배관으로 이어져 있습니다.');else{const pid=mid();store.saveDoc('mapPipes',{id:pid,a:M.conn,b:id}).catch(fail);M.sel={t:'pipe',id:pid};toast('배관을 연결했습니다.')}}M.conn=null;renderMap();return}
     const it=S.items[id],l=loc(it),w=toWorld(e),[px,py]=P(l.x,l.y,0);dr={id,g,sx:w.x,sy:w.y,px,py,moved:false};g.setPointerCapture?.(e.pointerId);e.preventDefault();return}
   if(M.conn){M.conn=null;renderMap();return}
+  M.multi=null;
   if(pg){M.sel={t:'pipe',id:pg.dataset.pipe};renderMap();return}
   if(ag){M.sel={t:'area',id:ag.dataset.area};renderMap();return}
   M.sel=null;renderMap();
@@ -1412,11 +1414,11 @@ const end=async e=>{if(rot){const moved=Math.abs(e.clientX-rot.x)>4;rot=null;svg
     const n={...a,stair:{...(a.stair||{}),x:+clamp((lx+r.pw/2)/r.pw,.05,.95).toFixed(4),y:+clamp((ly+r.pd/2)/r.pd,.05,.95).toFixed(4)}};
     try{await store.saveDoc('mapAreas',n)}catch(err){fail(err)}renderMap();return}
   if(!dr)return;const d=dr;dr=null;S.drag=false;const it=S.items[d.id];
-  if(!d.moved){M.sel={t:'it',id:d.id};renderMap();return}
+  if(!d.moved){if(!M.multi?.has(d.id))M.multi=null;M.sel={t:'it',id:d.id};renderMap();return}
   const ar=leafAtScreen(d.wx,d.wy)||it.area,r=M.lay[ar],[lx,ly]=inv((d.wx-r.ox)/r.s,(d.wy-r.oy)/r.s);
   const n={...it,area:ar,x:+clamp((lx-(r.xoff||0)+r.pw/2)/r.pw,.04,.96).toFixed(4),y:+clamp((ly+r.pd/2)/r.pd,.06,.96).toFixed(4)};
   M.sel={t:'it',id:d.id};
-  try{const inner=it.kind==='zone'&&ar===it.area?inZone(it):[];await store.saveDoc('mapItems',n);if(inner.length)await shiftItems(inner,n.x-it.x,n.y-it.y);if(ar!==it.area)toast(areaPath(ar)+'(으)로 옮겼습니다.');else if(inner.length)toast(`구역 안 그림 ${inner.length}개도 함께 옮겼습니다.`)}catch(err){fail(err)}};
+  try{const inner=it.kind==='zone'&&ar===it.area?inZone(it):[];await store.saveDoc('mapItems',n);if(M.multi?.has(it.id)&&ar===it.area){const others=[...M.multi].filter(i=>i!==it.id&&S.items[i]&&S.items[i].area===it.area).map(i=>S.items[i]);if(others.length){await shiftItems(others,n.x-it.x,n.y-it.y);toast(`선택한 ${others.length+1}개를 함께 옮겼습니다.`)}}if(inner.length)await shiftItems(inner,n.x-it.x,n.y-it.y);if(ar!==it.area)toast(areaPath(ar)+'(으)로 옮겼습니다.');else if(inner.length)toast(`구역 안 그림 ${inner.length}개도 함께 옮겼습니다.`)}catch(err){fail(err)}};
 svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
 }
 
@@ -1430,7 +1432,13 @@ function panel(){
   const sel=M.sel;let h='';
   const addBox=ar=>`<h5>이 구역에 그림 추가</h5><div class="row"><select id="pKind" aria-label="그림 종류">${kindOpts('refine')}</select><button data-p="addItem" data-ar="${esc(ar)}">추가</button></div><p class="hint">추가된 그림은 장식입니다. 그림을 선택해 ‘연결 설비’를 고르면 불이 켜지고 꺼집니다.</p>`;
   const unBox=ar=>{const u=unplaced();return`<h5>맵에 없는 설비 (${u.length})</h5>${u.length?`<ul>${u.map(e=>`<li><span>${esc(e.name)} <span class="muted cd">${esc(e.code)}</span></span><button data-p="place" data-eq="${esc(e.id)}" data-ar="${esc(ar||'')}">배치</button></li>`).join('')}</ul>`:'<p class="hint">모든 설비가 맵에 있습니다.</p>'}`};
-  if(sel?.t==='area'&&S.areas[sel.id]){const a=S.areas[sel.id],f=a.type==='factory',fl=a.type==='floor',bld=a.type==='building',leaf=isLeaf(a),TN=f?'공장':fl?'층':'동';
+  if(M.multi&&M.multi.size>=2){const ids=[...M.multi].filter(i=>S.items[i]);
+    h=`<h4>${ids.length}개 선택됨</h4><p class="hint" style="margin-top:-6px">Shift(또는 Ctrl)+클릭으로 더하거나 뺍니다. 끌거나 화살표 키로 함께 옮겨집니다. 줄 맞추기는 <b>처음 고른 그림</b>을 기준으로 합니다.</p>
+    <h5>줄 맞추기 (평면도 기준)</h5><div class="row"><button data-p="alY">⇔ 한 줄로 (가로)</button><button data-p="alX">⇕ 한 열로 (세로)</button></div>
+    <h5>간격 고르게</h5><div class="row"><button data-p="dsX">↔ 가로 간격</button><button data-p="dsY">↕ 세로 간격</button></div>
+    <h5>바닥 정리</h5><div class="row"><button data-p="inSel">⤓ 바닥 안으로 넣기</button></div>
+    <div class="row" style="margin-top:14px"><button data-p="selClr">선택 해제</button></div>`}
+  else if(sel?.t==='area'&&S.areas[sel.id]){const a=S.areas[sel.id],f=a.type==='factory',fl=a.type==='floor',bld=a.type==='building',leaf=isLeaf(a),TN=f?'공장':fl?'층':'동';
     h=`<h4>${TN} 편집</h4>${fl?`<p class="hint" style="margin-top:-6px">${esc(areaPath(a.id))} · 맵에서 위에서 아래 순서로 보입니다. ‘▲ 앞으로’는 위로, ‘▼ 뒤로’는 아래로 옮깁니다.</p>`:''}<label class="f">이름<input id="pName" value="${esc(a.name)}" maxlength="20"></label>
     <div class="row"><label class="f">폭<select id="pSpan">${(f?[[1,'절반'],[2,'전체']]:[[1,'1칸'],[2,'2칸'],[3,'3칸']]).map(([v,t])=>`<option value="${v}"${(a.span||(fl?3:1))==v?' selected':''}>${t}</option>`).join('')}</select></label>
     ${leaf?`<label class="f">깊이<select id="pRows">${[[1,'보통'],[2,'깊게'],[3,'아주 깊게']].map(([v,t])=>`<option value="${v}"${(a.rows||1)==v?' selected':''}>${t}</option>`).join('')}</select></label>`:''}</div>
@@ -1441,7 +1449,7 @@ function panel(){
     ${bld||(f&&isFlF(a))?`<h5>층</h5><div class="row"><label class="f">새 층 이름 (맨 아래에 추가)<input id="pFl" placeholder="예: 5A" maxlength="10"></label><button data-p="addFl" class="pri" style="align-self:end">＋ 추가</button></div><p class="hint">${kids(a.id).length?`위에서부터: ${kids(a.id).map(x=>esc(x.name)).join(' → ')}`:'층을 처음 추가하면 이 동의 그림이 그 층으로 옮겨집니다.'}</p>`:''}
     ${leaf?`<h5>다른 구역 배치 가져오기</h5><div class="row"><select id="pSrc" aria-label="가져올 구역">${leaves().filter(x=>x.id!==a.id).map(x=>`<option value="${esc(x.id)}"${x.name==='5동'?' selected':''}>${esc(areaPath(x.id))}</option>`).join('')}</select></div><div class="row" style="margin-top:6px"><label class="f">코드 앞자리<input id="pPre" value="${esc(defPrefix(a.id))}" maxlength="10"></label><button data-p="cloneOne" style="align-self:end">가져오기</button></div>`:''}
     ${leaf?`<h5>점검 동선</h5><p class="hint">${(a.route||[]).length?`${(a.route||[]).length}곳을 순서대로 잇고 있습니다. 그림을 눌러 넣거나 빼고 순서를 바꿉니다.`:'아직 동선이 없습니다. 그림을 누르고 ‘동선에 추가’를 누르세요.'}</p>${(a.route||[]).length?'<div class="row"><button data-p="clrRoute">동선 모두 지우기</button></div>':''}`+addBox(a.id)+unBox(a.id):''}
-    ${a.type==='floor'&&flHasStair(a)&&a.stair?.hidden?`<h5>계단</h5><div class="row"><button data-p="stairShow">↺ 계단 다시 표시</button></div>`:''}<div class="row" style="margin-top:16px"><button class="dang" data-p="delArea">${TN} 삭제</button></div>`}
+    ${a.type==='floor'&&flHasStair(a)&&a.stair?.hidden?`<h5>계단</h5><div class="row"><button data-p="stairShow">↺ 계단 다시 표시</button></div>`:''}<h5>바닥 정리</h5><div class="row"><button data-p="inArea" data-ar="${esc(a.id)}">⤓ 바닥 밖으로 나간 그림 모두 안으로</button></div><div class="row" style="margin-top:16px"><button class="dang" data-p="delArea">${TN} 삭제</button></div>`}
   else if(sel?.t==='stair'&&S.areas[sel.id]){const a=S.areas[sel.id];
     h=`<h4>계단</h4><p class="hint" style="margin-top:-6px">${esc(areaPath(a.id))} · 끌어서 옮기거나 키보드 화살표(←↑→↓)로 조금씩 옮깁니다. Shift를 같이 누르면 크게 움직입니다.</p>
     <div class="row"><label class="f">방향<select id="pStRot">${[0,45,90,135,180,225,270,315].map(v=>`<option value="${v}"${(a.stair?.rot||0)==v?' selected':''}>${v?v+'° 돌림':'기본'}</option>`).join('')}</select></label></div>
@@ -1461,6 +1469,7 @@ function panel(){
     ${it.kind==='zone'?'':`<label class="f">연결 설비<select id="pEq"><option value="">없음 (장식 그림)</option>${Object.values(S.equip).sort((a,b)=>a.code.localeCompare(b.code)).filter(e=>!used.has(e.id)).map(e=>`<option value="${esc(e.id)}"${e.id===it.equipId?' selected':''}>${esc(e.code)} · ${esc(e.name)}</option>`).join('')}</select><span class="hint">연결하면 그날 기록에 따라 불이 켜지고 꺼집니다.</span></label>`}
     ${eq?'':`<label class="f">그림 이름<input id="pLabel" value="${esc(it.label)}" maxlength="24" placeholder="예: 파우더박스"></label>`}`}
     ${['residue','fhood','fill','refine'].includes(it.kind)?`<label class="chk" style="margin:6px 0 10px"><input type="checkbox" id="pCab" ${it.cab?'checked':''}>문 없는 캐비넷(랙) 안에 넣기</label>`:''}
+    <h5>여러 개 고르기 · 줄 맞추기</h5><div class="row"><button data-p="selKind">붙어 있는 같은 종류 모두 고르기</button><button data-p="inOne">⤓ 바닥 안으로</button></div><p class="hint">Shift(또는 Ctrl)+클릭으로 여러 그림을 고르면 한 줄·한 열 맞추기와 간격 고르기를 할 수 있습니다.</p>
     ${(()=>{if(it.kind==='zone')return'';const n=sameKind(it).length;return n>1?`<h5>붙어 있는 ${KINDS[it.kind][0]} ${n}대 함께 옮기기 (평면도 기준)</h5><div class="row"><button data-p="kmv" data-d="0,-1" aria-label="위로">↑ 위</button><button data-p="kmv" data-d="0,1" aria-label="아래로">↓ 아래</button><button data-p="kmv" data-d="-1,0" aria-label="왼쪽으로">← 왼쪽</button><button data-p="kmv" data-d="1,0" aria-label="오른쪽으로">→ 오른쪽</button></div>`:''})()}
     ${(()=>{const ar=S.areas[it.area],rt=ar?.route||[],i=rt.indexOf(it.id);return`<h5>점검 동선</h5>`+(i<0?`<div class="row"><button data-p="rAdd">동선에 추가 (${rt.length+1}번째)</button></div>`:`<p class="hint">${rt.length}곳 중 ${i+1}번째</p><div class="row"><button data-p="rUp">▲ 앞 순서</button><button data-p="rDown">▼ 뒤 순서</button></div><div class="row" style="margin-top:6px"><button data-p="rDel">동선에서 빼기</button></div>`)})()}
     <h5>기타</h5><div class="row">${it.kind==='zone'?'':'<button data-p="conn">배관 잇기</button>'}<button data-p="dup">복제</button></div>
@@ -1506,6 +1515,21 @@ async function cloneAll(btn){const t=tmplArea();if(!t)return toast('‘5동’�
   catch(err){fail(err)}finally{}}
 const sameKind=it=>{const pool=Object.values(S.items).filter(i=>i.area===it.area&&i.kind===it.kind),g=[it],seen=new Set([it.id]);for(let k=0;k<g.length;k++){const a=g[k];for(const b of pool)if(!seen.has(b.id)&&Math.abs(a.x-b.x)<=.14&&Math.abs(a.y-b.y)<=.14){seen.add(b.id);g.push(b)}}return g};
 const inZone=z=>Object.values(S.items).filter(i=>i.area===z.area&&i.id!==z.id&&i.kind!=='zone'&&Math.abs(i.x-z.x)<=(z.wf||.2)/2+.005&&Math.abs(i.y-z.y)<=(z.df||.2)/2+.005);
+/* 바닥 밖으로 삐져나온 그림을 안으로: 그림 크기(대략)만큼 가장자리에서 띄움 */
+function itemHalf(it){const r=M.lay[it.area],pw=r?.pw||950,pd=r?.pd||494;if(it.kind==='zone')return[(it.wf||.2)/2,(it.df||.2)/2];
+  const k=KINDS[it.kind]||KINDS.machine,sc=it.s||1;let rad=k[2]*sc*.8;if(/^(ltable|lrack)/.test(it.kind))rad=Math.max(rad,(it.L||160)/2*sc);return[rad/pw,rad/pd]}
+async function pullInside(list){let n=0;for(const it0 of list){const it=S.items[it0.id];if(!it)continue;const[hx,hy]=itemHalf(it),m=.008;
+    const x=hx>=.49?.5:clamp(it.x,hx+m,1-hx-m),y=hy>=.49?.5:clamp(it.y,hy+m,1-hy-m);
+    if(Math.abs(x-it.x)>1e-4||Math.abs(y-it.y)>1e-4){const inner=it.kind==='zone'?inZone(it):[];await store.saveDoc('mapItems',{...it,x:+x.toFixed(4),y:+y.toFixed(4)});if(inner.length)await shiftItems(inner,x-it.x,y-it.y);n++}}
+  toast(n?`${n}개를 바닥 안으로 옮겼습니다.`:'바닥 밖으로 나간 그림이 없습니다.');renderMap()}
+async function alignSel(kind){const ids=[...(M.multi||[])].filter(i=>S.items[i]);if(ids.length<2)return;const a0=S.items[ids[0]],L=ids.map(i=>S.items[i]).filter(i=>i.area===a0.area);
+  if(L.length<ids.length)toast('다른 층에 있는 그림은 빼고 맞췄습니다.');
+  if(kind==='alY'||kind==='alX'){const ax=kind==='alY'?'y':'x';for(const it of L.slice(1))if(Math.abs(it[ax]-a0[ax])>1e-4){const inner=it.kind==='zone'?inZone(it):[];await store.saveDoc('mapItems',{...it,[ax]:a0[ax]});if(inner.length)await shiftItems(inner,ax==='x'?a0.x-it.x:0,ax==='y'?a0.y-it.y:0)}
+    toast(kind==='alY'?'한 줄(가로)로 맞췄습니다.':'한 열(세로)로 맞췄습니다.')}
+  else{const ax=kind==='dsX'?'x':'y';if(L.length<3){toast('간격을 고르게 하려면 3개 이상 골라 주세요.');return}const so=[...L].sort((p,q)=>p[ax]-q[ax]),lo=so[0][ax],hi=so[so.length-1][ax];
+    for(let k=1;k<so.length-1;k++){const it=so[k],v=+(lo+(hi-lo)*k/(so.length-1)).toFixed(4);if(Math.abs(v-it[ax])>1e-4){const inner=it.kind==='zone'?inZone(it):[];await store.saveDoc('mapItems',{...it,[ax]:v});if(inner.length)await shiftItems(inner,ax==='x'?v-it.x:0,ax==='y'?v-it.y:0)}}
+    toast(kind==='dsX'?'가로 간격을 고르게 했습니다.':'세로 간격을 고르게 했습니다.')}
+  renderMap()}
 async function shiftItems(list,dx,dy){for(const i of list)await store.saveDoc('mapItems',{...S.items[i.id],x:+clamp(i.x+dx,.02,.98).toFixed(4),y:+clamp(i.y+dy,.02,.98).toFixed(4)})}
 const nextX=ar=>{const n=Object.values(S.items).filter(i=>i.area===ar).length;return[.15,.35,.55,.75,.9,.25,.45,.65,.85][n%9]};
 async function pAct(a,btn){
@@ -1526,6 +1550,12 @@ async function pAct(a,btn){
     for(const p of ps)await store.delDoc('mapPipes',p.id);const ar=S.areas[it.area];if(ar?.route?.includes(it.id))await store.saveDoc('mapAreas',{...ar,route:ar.route.filter(x=>x!==it.id)});await store.delDoc('mapItems',it.id);M.sel=null;renderMap()}
   else if(a==='delPipe'){if(!await ask('이 배관을 삭제할까요?'))return;await store.delDoc('mapPipes',sel.id);M.sel=null;renderMap()}
   else if(a==='conn'){M.conn=sel.id;renderMap()}
+  else if(a==='alY'||a==='alX'||a==='dsX'||a==='dsY'){try{await alignSel(a)}catch(e){fail(e)}return}
+  else if(a==='inSel'){try{await pullInside([...(M.multi||[])].map(i=>S.items[i]).filter(Boolean))}catch(e){fail(e)}return}
+  else if(a==='inOne'){try{await pullInside([S.items[sel.id]].filter(Boolean))}catch(e){fail(e)}return}
+  else if(a==='inArea'){const ar=btn.dataset.ar,ids=new Set([ar,...Object.values(S.areas).filter(x=>x.parent===ar).map(x=>x.id)]);try{await pullInside(Object.values(S.items).filter(i=>ids.has(i.area)))}catch(e){fail(e)}return}
+  else if(a==='selClr'){M.multi=null;renderMap();return}
+  else if(a==='selKind'){const it=S.items[sel.id];if(!it)return;const g=sameKind(it);M.multi=new Set([it.id,...g.map(i=>i.id)]);renderMap();toast(`붙어 있는 ${KINDS[it.kind]?.[0]||''} ${M.multi.size}개를 골랐습니다.`);return}
   else if(a==='kmv'){const it=S.items[sel.id],[ux,uy]=btn.dataset.d.split(',').map(Number);await shiftItems(sameKind(it),ux*.01,uy*.01);renderMap()}
   else if(a==='dupItem'){await dupSel();return}
   else if(a==='stairDel'||a==='stairShow'){const id=M.sel?.id,ar=S.areas[id];if(!ar)return;try{await store.saveDoc('mapAreas',{...ar,stair:{...(ar.stair||{}),hidden:a==='stairDel'}})}catch(e){fail(e);return}M.sel=a==='stairDel'?{t:'area',id}:{t:'stair',id};toast(a==='stairDel'?'계단을 지웠습니다. 되돌리기(Ctrl+Z)나 층 패널의 ‘계단 다시 표시’로 되살릴 수 있습니다.':'계단을 다시 표시했습니다.');renderMap();return}
@@ -1713,7 +1743,7 @@ async function dupSel(){const sel=M.sel;if(!M.edit||sel?.t!=='it'||!S.items[sel.
 $('#mUndo').onclick=undo;
 {let wide=true;try{wide=localStorage.getItem('eq-daily:wide2')!=='0'}catch(e){}const ap=()=>{document.querySelector('.mdash')?.classList.toggle('wide',wide);$('#mWide').setAttribute('aria-pressed',wide);$('#mWide').textContent=wide?'⤡ 목록 보기':'⤢ 맵 넓게';M.zoom=0;renderMap()};$('#mWide').onclick=()=>{wide=!wide;try{localStorage.setItem('eq-daily:wide2',wide?'1':'0')}catch(e){}ap()};setTimeout(ap,0)}$('#mDup').onclick=dupSel;
 addEventListener('keydown',e=>{if(M.edit&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[re]$/.test(e.key.toLowerCase())){const tg=e.target;if(!(tg&&(/^(INPUT|SELECT|TEXTAREA)$/.test(tg.tagName)||tg.isContentEditable))){e.preventDefault();const k=e.key.toLowerCase()==='e'?45:90;rot90(e.shiftKey?-k:k)}return}if(!M.edit||!(e.ctrlKey||e.metaKey))return;const tg=e.target;if(tg&&(/^(INPUT|SELECT|TEXTAREA)$/.test(tg.tagName)||tg.isContentEditable))return;const k=e.key.toLowerCase();if(k==='z'&&!e.shiftKey){e.preventDefault();undo()}else if(k==='d'){e.preventDefault();dupSel()}});
-function openView(id){setTimeout(()=>{if(M.view){const t=$('.mtool');if(t){const y=t.getBoundingClientRect().top+scrollY-8;if(Math.abs(scrollY-y)>40)scrollTo({top:y,behavior:'smooth'})}}},30);const fa=S.areas[id];if(fa?.type==='floor'){M.flOpen={...M.flOpen,[fa.parent]:id};try{localStorage.setItem('eq-daily:flopen',JSON.stringify(M.flOpen))}catch(e){}id=fa.parent}M.view=id;M.zoom=0;M.focus=null;hideTip();renderMap();$('#mscroll').scrollTo(0,0)}
+function openView(id){setTimeout(()=>{if(M.view){const t=$('.mtool');if(t){const y=t.getBoundingClientRect().top+scrollY-8;if(Math.abs(scrollY-y)>40)scrollTo({top:y,behavior:'smooth'})}}},30);const fa=S.areas[id];if(fa?.type==='floor'){M.flOpen={...M.flOpen,[fa.parent]:id};try{localStorage.setItem('eq-daily:flopen',JSON.stringify(M.flOpen))}catch(e){}id=fa.parent}M.view=id;M.zoom=0;M.focus=null;M.multi=null;hideTip();renderMap();$('#mscroll').scrollTo(0,0)}
 $('#mBack').onclick=()=>openView(null);
 addEventListener('keydown',e=>{if(e.key!=='Escape'||M.edit||document.querySelector('dialog[open]'))return;if(M.wkHi||M.hl){M.wkHi=null;M.hl=null;renderMap();return}if(M.view)$('#mBack').click()});
 addEventListener('resize',()=>{if(S.view==='map'&&!M.view){M.zoom=0;renderMap()}});
@@ -1740,8 +1770,8 @@ addEventListener('keydown',e=>{
   if(M.sel.t==='stair'){const a=S.areas[M.sel.id],r=M.lay[a.id],st={...(a.stair||{})};if(st.x==null){const pw=r?.pw||950,pd=r?.pd||494;st.x=+((pw-24-36)/pw).toFixed(4);st.y=+((14+13)/pd).toFixed(4)}
     st[ax]=+clamp(st[ax]+d,.05,.95).toFixed(4);undoMark('mapAreas',a.id);const n={...a,stair:st};S.areas={...S.areas,[a.id]:n};renderMap();
     clearTimeout(kbT);kbT=setTimeout(async()=>{try{if(S.areas[a.id])await store.saveDoc('mapAreas',S.areas[a.id])}catch(err){fail(err)}},400);return}
-  const it=S.items[M.sel.id],n={...it,[ax]:+clamp(it[ax]+d,.01,.99).toFixed(4)};undoMark('mapItems',it.id);
-  S.items={...S.items,[it.id]:n};kbPend.add(it.id);renderMap();
+  const ids=M.multi?.size?[...M.multi].filter(i=>S.items[i]):[M.sel.id];let nx={...S.items};for(const id of ids){const it=S.items[id];undoMark('mapItems',id);nx[id]={...it,[ax]:+clamp(it[ax]+d,.01,.99).toFixed(4)};kbPend.add(id)}
+  S.items=nx;renderMap();
   clearTimeout(kbT);kbT=setTimeout(async()=>{const ids=[...kbPend];kbPend.clear();try{for(const id of ids)if(S.items[id])await store.saveDoc('mapItems',S.items[id])}catch(err){fail(err)}},400);
 });
 
