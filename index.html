@@ -1486,7 +1486,7 @@ svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
 }
 
 /* 편집 패널 */
-const kindOpts=v=>Object.entries(KINDS).filter(([k])=>k[0]!=='_').map(([k,o])=>`<option value="${k}"${k===v?' selected':''}>${o[0]}</option>`).join('');
+const kindOpts=v=>Object.entries(KINDS).filter(([k])=>k[0]!=='_'&&(k!=='door'||v==='door')).map(([k,o])=>`<option value="${k}"${k===v?' selected':''}>${o[0]}</option>`).join('');
 const unplaced=()=>Object.values(S.equip).filter(e=>!Object.values(S.items).some(i=>i.equipId===e.id)).sort((a,b)=>a.code.localeCompare(b.code));
 function firstLeaf(){for(const f of kids(null)){const k=kids(f.id);if(!k.length)return f.id;return k[0].id}return null}
 function panel(){
@@ -1673,7 +1673,7 @@ function kvZonePreview(c){const W2=62,D2=42;let g='';
   return`<svg viewBox="-110 -110 220 150" aria-hidden="true"><g transform="translate(0 10)"><polygon points="${poly}" fill="${ZFX[c]||/^pallet|pc|desk/.test(c)?'rgba(100,116,139,.12)':z[0]}" stroke="${c==='none'?'#64748b':z[1]}" stroke-width="1.5"${c==='none'?' stroke-dasharray="6 4"':''}/><g class="k">${g}</g>${c==='booth'?boothWalls(W2,D2,true,{door:'L'}):''}</g></svg>`}
 function kvUse(){const by={},zb={};for(const it of Object.values(S.items)){if(it.kind==='zone'){(zb[it.color||'gray']??=[]).push(it)}else (by[it.kind]??=[]).push(it)}return{by,zb}}
 function renderKinds(){if(S.view!=='kinds')return;const{by,zb}=kvUse(),q=($('#kvQ').value||'').trim().toLowerCase();
-  const all=Object.entries(KINDS).filter(([k])=>k[0]!=='_'&&k!=='zone');const used=all.filter(([k])=>by[k]?.length).length,tot=Object.values(by).reduce((a,l)=>a+l.length,0);
+  const all=Object.entries(KINDS).filter(([k])=>k[0]!=='_'&&k!=='zone'&&(k!=='door'||by.door?.length));const used=all.filter(([k])=>by[k]?.length).length,tot=Object.values(by).reduce((a,l)=>a+l.length,0);
   $('#kvSum').textContent=`그림 ${all.length}종 · 맵에 놓인 그림 ${tot}개 (${used}종 사용 중) · 구역 ${Object.values(zb).reduce((a,l)=>a+l.length,0)}개`;
   const ok=(name,n)=>(!q||name.toLowerCase().includes(q))&&(KVF==='all'||(KVF==='used'?n>0:n===0));
   $('#kvGrid').innerHTML=kvDefs()+all.filter(([k,K])=>ok(K[0]+' '+k,by[k]?.length||0)).map(([k,K])=>{const L=by[k]||[],ne=L.filter(i=>i.equipId&&S.equip[i.equipId]).length,fl=[...new Set(L.map(i=>areaPath(i.area)))];
