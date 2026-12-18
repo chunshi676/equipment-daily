@@ -832,6 +832,24 @@ const KINDS={
     add(0,0,vcyl(0,0,3,62,98,'steel')+vcyl(0,0,5,90,100,'dark'));
     add(-40,26,box(-52,20,0,14,12,56,'white')+face([[-38,26,30],[-38,30,30],[-38,30,46],[-38,26,46]],'#26364f'));
     E.sort((a,b)=>a[0]-b[0]);return E.map(e=>e[1]).join('')+pipe3([[-6,-24,104],[-6,-40,104],[-6,-40,130]],'#3aa6ba',3)}],
+  furnace:['퍼니스',112,44,()=>{const BD=['','#5b6573','#424b57','#323943'],IN=['','#f4f6f8','#d4dae0','#b4bcc5'],CP=['','#e7ebef','#c7cfd7','#a7b1bb'];let o='';
+    /* 받침대 */
+    for(const[x,y]of[[-30,-22],[26,-22],[26,18],[-30,18]].sort((a,b)=>depth(a[0]+2,a[1]+2)-depth(b[0]+2,b[1]+2)))o+=box(x,y,0,4,4,16,'dark');
+    o+=box(-32,-24,16,64,48,4,'dark');
+    /* 본체 (단열 케이스) + 오른쪽 제어반 */
+    o+=[[depth(-7,0),box(-30,-22,20,46,44,58,IN)],[depth(23,0),box(16,-22,20,14,44,58,CP)]].sort((a,b)=>a[0]-b[0]).map(q=>q[1]).join('');
+    o+=box(-28,-20,78,56,40,6,BD);
+    /* 보는 쪽(앞) 문 + 주황빛 관찰창 */
+    if(Math.abs(CO)>.12){const fy=CO>=0?22:-22,q=(x,z)=>P(x,fy,z).map(f).join(' ');
+      o+=`<path d="M${q(-26,26)}L${q(12,26)}L${q(12,72)}L${q(-26,72)}Z" fill="#d1d8df" stroke="#7b8794" stroke-width="1.2"/>`;
+      o+=`<path d="M${q(-14,48)}L${q(0,48)}L${q(0,60)}L${q(-14,60)}Z" fill="#f97316"/><path d="M${q(-12,50)}L${q(-2,50)}L${q(-2,58)}L${q(-12,58)}Z" fill="#fde047" opacity=".75">${RM?'':'<animate attributeName="opacity" values=".45;.9;.45" dur="2.4s" repeatCount="indefinite"/>'}</path>`;
+      o+=`<path class="l" d="M${q(8,36)}L${q(8,62)}" style="stroke:#475569;stroke-width:2.4;stroke-linecap:round"/>`;
+      /* 제어반 화면·버튼 */
+      o+=`<path d="M${q(18,58)}L${q(28,58)}L${q(28,70)}L${q(18,70)}Z" fill="#0f172a"/><path d="M${q(19.5,61)}L${q(26.5,61)}L${q(26.5,68)}L${q(19.5,68)}Z" fill="#22d3ee" opacity=".85"/>`;
+      for(const[x,z,c]of[[20,50,'#22c55e'],[26,50,'#ef4444'],[23,42,'#facc15']]){const[cx,cy]=P(x,fy,z);o+=`<circle cx="${f(cx)}" cy="${f(cy)}" r="1.8" fill="${c}"/>`}}
+    /* 위쪽 배기 덕트 */
+    o+=vcyl(-12,0,5,84,108,'steel')+pipe3([[-12,0,108],[-12,0,114],[-34,0,114]],'#9aa6b3',5);
+    return o}],
   pvessel:['큰 압력용기',124,40,()=>{const R=24,z1=100;let o=vcyl(0,0,R,0,z1,'steel','dome');
     /* 위쪽: 안전밸브 */
     const zt=z1+R*.55;o+=vcyl(0,0,3.2,zt-4,zt+8,'dark')+vcyl(0,0,5,zt+8,zt+12,'steel');const[sx,sy]=P(0,0,zt+15);o+=`<circle cx="${f(sx)}" cy="${f(sy)}" r="3" fill="#dc2626"/>`;
